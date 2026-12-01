@@ -16,5 +16,21 @@ export default defineConfig({
       visualEditAgent: true
     }),
     react(),
-  ]
+  ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Large libraries that rarely change get their own files, so a release only re-downloads the
+        // app's own code and the first screen waits on less JavaScript.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/three/')) return 'three';
+          if (id.includes('jspdf') || id.includes('html2canvas')) return 'pdf';
+          if (id.includes('recharts') || id.includes('/d3-')) return 'charts';
+          if (id.includes('quill')) return 'editor';
+          if (id.includes('framer-motion') || id.includes('motion-dom') || id.includes('motion-utils')) return 'motion';
+        },
+      },
+    },
+  },
 });

@@ -71,14 +71,29 @@ export default function LaundryCalendar() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
   });
 
+  // The calendar redraws the moment a day is saved or removed; a failed save restores the old list.
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.LaundrySchedule.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ["laundry-schedules"] });
+      const previous = queryClient.getQueryData(["laundry-schedules"]);
+      queryClient.setQueryData(["laundry-schedules"], (old = []) => old.map(s => (s.id === id ? { ...s, ...data } : s)));
+      return { previous };
+    },
+    onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.LaundrySchedule.delete(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["laundry-schedules"] });
+      const previous = queryClient.getQueryData(["laundry-schedules"]);
+      queryClient.setQueryData(["laundry-schedules"], (old = []) => old.filter(s => s.id !== id));
+      return { previous };
+    },
+    onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
   });
 
   const handleDayClick = (day) => {

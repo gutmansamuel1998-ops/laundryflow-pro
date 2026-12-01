@@ -26,9 +26,17 @@ export default function ShoppingList() {
 
   const updateItemMutation = useMutation({
     mutationFn: ({ id, status }) => base44.entities.ShoppingItem.update(id, { status }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['shopping-items'] });
+    // Ticking or dismissing removes the row at once; a failed save puts it back.
+    onMutate: async ({ id, status }) => {
+      await queryClient.cancelQueries({ queryKey: ['shopping-items'] });
+      const previous = queryClient.getQueryData(['shopping-items']);
+      queryClient.setQueryData(['shopping-items'], (old = []) =>
+        status === 'pending' ? old : old.filter((item) => item.id !== id)
+      );
+      return { previous };
     },
+    onError: (_error, _vars, context) => queryClient.setQueryData(['shopping-items'], context?.previous ?? []),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['shopping-items'] }),
   });
 
   const deleteItemMutation = useMutation({
@@ -175,7 +183,7 @@ export default function ShoppingList() {
                                 size="icon"
                                 onClick={() => handleDismiss(item)}
                                 aria-label={`Dismiss ${item.supply_name} from shopping list`}
-                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                className="h-11 w-11 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                               </Button>
@@ -240,7 +248,7 @@ export default function ShoppingList() {
                                 size="icon"
                                 onClick={() => handleDismiss(item)}
                                 aria-label={`Dismiss ${item.supply_name} from shopping list`}
-                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                className="h-11 w-11 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                               </Button>

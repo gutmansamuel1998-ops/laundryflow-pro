@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { createPageUrl } from "@/utils";
+import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession, useCompletedCount } from "@/hooks/useLaundrySession";
 import { useNow } from "@/hooks/useNow";
 import { usePrefs, setPrefs, animationsEnabled } from "@/lib/sessionPrefs";
@@ -104,6 +106,7 @@ function Celebration({ count, onAgain }) {
 
 export default function Session() {
   const { load, isLoading, pending, error, clearError, actions, readOnly, showingSaved } = useLaundrySession();
+  const queryClient = useQueryClient();
   const prefs = usePrefs();
   const count = useCompletedCount();
   const timedStage = !!load && (load.current_state === "washing" || load.current_state === "drying");
@@ -172,7 +175,16 @@ export default function Session() {
   const gamePaused = !isTimedPhase(phase);
 
   return (
-    <div className="mx-auto max-w-lg space-y-5 px-5 pb-32 pt-8">
+    <>
+      <PullToRefresh
+        onRefresh={() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["v1-session"] }),
+            queryClient.invalidateQueries({ queryKey: ["v1-completed-count"] }),
+          ])
+        }
+      />
+      <div className="mx-auto max-w-lg space-y-5 px-5 pb-32 pt-8">
       <header className="space-y-4">
         <div>
           <p className="text-sm text-muted-foreground">
@@ -376,6 +388,7 @@ export default function Session() {
           )}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

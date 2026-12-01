@@ -64,7 +64,7 @@ export default function Layout({ children, currentPageName }) {
                   {item.emoji
                     ? <span className="text-lg leading-none" role="img" aria-hidden="true">{item.emoji}</span>
                     : <Icon className="w-5 h-5" aria-hidden="true" strokeWidth={isActive ? 2.5 : 1.5} />}
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <span className="text-[11px] font-medium">{item.label}</span>
                 </Link>
               );
             })}

@@ -20,7 +20,7 @@ export default function GuideCard({ title, icon, items, color, highlight, intro 
         </div>
         <div className="flex-1 min-w-0">
           <h2 className="font-medium text-base">{title}</h2>
-          {highlight && <p className="text-[10px] text-amber-600 font-semibold mt-0.5">⚠️ Must-read for new clothes</p>}
+          {highlight && <p className="text-[11px] text-amber-600 font-semibold mt-0.5">⚠️ Must-read for new clothes</p>}
         </div>
         {open
           ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />

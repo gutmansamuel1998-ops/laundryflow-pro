@@ -54,12 +54,12 @@ export default function ClosetItemCard({
               <span className="text-4xl">{cat?.emoji || "📦"}</span>
             )}
             {item.wearing_today && (
-              <span className="absolute top-2 left-2 bg-primary text-primary-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full">
+              <span className="absolute top-2 left-2 bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-0.5 rounded-full">
                 👖 Wearing
               </span>
             )}
             {statusInfo && (
-              <span className={`absolute bottom-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusInfo.color}`}>
+              <span className={`absolute bottom-2 left-2 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusInfo.color}`}>
                 {statusInfo.emoji} {statusInfo.label}
               </span>
             )}
@@ -85,14 +85,14 @@ export default function ClosetItemCard({
 
             {/* Tags */}
             <div className="flex flex-wrap gap-1 mt-1">
-              {item.is_new_garment && <span className="text-[10px] bg-amber-100 text-amber-800 rounded-full px-1.5 py-0.5">🆕 New</span>}
-              {item.is_wrinkle_free && <span className="text-[10px] bg-sky-100 text-sky-800 rounded-full px-1.5 py-0.5">✨ Non-iron</span>}
-              {item.needs_ironing_now && <span className="text-[10px] bg-orange-100 text-orange-800 rounded-full px-1.5 py-0.5">🔥 Iron needed</span>}
+              {item.is_new_garment && <span className="text-[11px] bg-amber-100 text-amber-800 rounded-full px-1.5 py-0.5">🆕 New</span>}
+              {item.is_wrinkle_free && <span className="text-[11px] bg-sky-100 text-sky-800 rounded-full px-1.5 py-0.5">✨ Non-iron</span>}
+              {item.needs_ironing_now && <span className="text-[11px] bg-orange-100 text-orange-800 rounded-full px-1.5 py-0.5">🔥 Iron needed</span>}
               {activeLaundryTags.map(t => (
-                <span key={t.id} className="text-[10px] bg-secondary text-muted-foreground rounded-full px-1.5 py-0.5">{t.emoji} {t.label}</span>
+                <span key={t.id} className="text-[11px] bg-secondary text-muted-foreground rounded-full px-1.5 py-0.5">{t.emoji} {t.label}</span>
               ))}
               {item.assigned_to && (
-                <span className="text-[10px] bg-violet-100 text-violet-800 rounded-full px-1.5 py-0.5">👤 {item.assigned_to}</span>
+                <span className="text-[11px] bg-violet-100 text-violet-800 rounded-full px-1.5 py-0.5">👤 {item.assigned_to}</span>
               )}
             </div>
           </button>

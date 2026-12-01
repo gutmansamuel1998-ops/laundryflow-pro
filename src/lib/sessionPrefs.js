@@ -70,6 +70,19 @@ export function setPrefs(patch) {
   return cache;
 }
 
+// Signing out of an account that no longer exists: forget this device's preferences too, so the next
+// person who signs in starts from the defaults.
+export function clearPrefs() {
+  cache = { ...DEFAULT_PREFS };
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // storage unavailable (private mode): nothing to clear
+  }
+  applyPrefsToDocument(cache);
+  listeners.forEach((l) => l());
+}
+
 // First run on this device: adopt the accessibility values already saved on the user's account.
 export function seedPrefsFromUser(user) {
   if (hasSavedPrefs() || !user) return;

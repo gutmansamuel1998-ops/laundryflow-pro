@@ -141,7 +141,7 @@ export default function SupplyDashboard() {
                           <Button
                             size="sm"
                             variant={onList ? "outline" : "default"}
-                            className="rounded-xl text-xs gap-1.5 h-7"
+                            className="rounded-xl text-xs gap-1.5 min-h-[44px]"
                             disabled={onList}
                             onClick={() => !onList && addToShoppingMutation.mutate(supply)}
                           >

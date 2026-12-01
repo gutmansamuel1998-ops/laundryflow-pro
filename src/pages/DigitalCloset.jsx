@@ -81,11 +81,20 @@ export default function DigitalCloset() {
 
   const editMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.ClothingItem.update(id, data),
+    // Wearing, used and ironing taps show immediately; a failed save restores the previous item.
+    onMutate: async ({ id, data }) => {
+      await qc.cancelQueries({ queryKey: ["clothing-items"] });
+      const previous = qc.getQueryData(["clothing-items"]);
+      qc.setQueryData(["clothing-items"], (old = []) => old.map(i => i.id === id ? { ...i, ...data } : i));
+      return { previous };
+    },
+    onError: (_error, _vars, context) => qc.setQueryData(["clothing-items"], context?.previous ?? []),
     onSuccess: (updated) => {
       qc.setQueryData(["clothing-items"], (old = []) => old.map(i => i.id === updated.id ? updated : i));
       setEditingItem(null);
       flash();
-    }
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["clothing-items"] }),
   });
 
   const deleteMutation = useMutation({
@@ -324,7 +333,7 @@ export default function DigitalCloset() {
                   aria-label="Search garments"
                 />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  <button onClick={() => setSearchQuery("")} aria-label="Clear search" className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground">
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}

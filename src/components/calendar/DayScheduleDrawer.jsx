@@ -80,18 +80,18 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                 </p>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {(s.load_types || []).map((lt) => (
-                    <Badge key={lt} className={`text-[10px] px-1.5 py-0 ${LOAD_COLORS[lt]}`}>
+                    <Badge key={lt} className={`text-[11px] px-1.5 py-0 ${LOAD_COLORS[lt]}`}>
                       {LOAD_OPTIONS.find((o) => o.value === lt)?.label || lt}
                     </Badge>
                   ))}
                   {s.recurring !== "none" && (
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0">↻ {s.recurring}</Badge>
+                    <Badge variant="outline" className="text-[11px] px-1.5 py-0">↻ {s.recurring}</Badge>
                   )}
                   {s.household_category && (
-                    <Badge className="text-[10px] px-1.5 py-0 bg-violet-100 text-violet-700">{s.household_category}</Badge>
+                    <Badge className="text-[11px] px-1.5 py-0 bg-violet-100 text-violet-700">{s.household_category}</Badge>
                   )}
                   {(s.household_members || []).map((m) => (
-                    <Badge key={m} variant="outline" className="text-[10px] px-1.5 py-0">👤 {m}</Badge>
+                    <Badge key={m} variant="outline" className="text-[11px] px-1.5 py-0">👤 {m}</Badge>
                   ))}
                   {s.reminder_enabled
                     ? <Bell className="w-3 h-3 text-primary ml-1 mt-0.5" />

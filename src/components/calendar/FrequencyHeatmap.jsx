@@ -67,11 +67,11 @@ export default function FrequencyHeatmap({ month, schedules }) {
       </div>
 
       <div className="flex items-center gap-2 mt-2 justify-end">
-        <span className="text-[10px] text-muted-foreground">Less</span>
+        <span className="text-[11px] text-muted-foreground">Less</span>
         {["bg-secondary", "bg-primary/20", "bg-primary/50", "bg-primary/80"].map((cls, i) => (
           <span key={i} className={`w-3 h-3 rounded ${cls}`} />
         ))}
-        <span className="text-[10px] text-muted-foreground">More</span>
+        <span className="text-[11px] text-muted-foreground">More</span>
       </div>
     </div>
   );

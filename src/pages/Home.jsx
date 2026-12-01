@@ -1,6 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { createPageUrl } from "@/utils";
+import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
 import { useHomeContext } from "@/hooks/useHomeContext";
 import { useNow } from "@/hooks/useNow";
@@ -14,6 +16,7 @@ import CarePanel from "@/components/session/CarePanel";
 // The previous (feature-heavy) Home is preserved at /LegacyHome.
 export default function Home() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { load, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
 
@@ -36,19 +39,30 @@ export default function Home() {
   });
 
   return (
-    <div className="mx-auto max-w-lg space-y-5 px-5 pb-32 pt-10">
-      <header>
-        <h1 className="text-3xl font-semibold">Your Laundry</h1>
-      </header>
+    <>
+      <PullToRefresh
+        onRefresh={() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["v1-session"] }),
+            queryClient.invalidateQueries({ queryKey: ["v1-laundry-days"] }),
+            queryClient.invalidateQueries({ queryKey: ["v1-completed-today"] }),
+          ])
+        }
+      />
+      <div className="mx-auto max-w-lg space-y-5 px-5 pb-32 pt-10">
+        <header>
+          <h1 className="text-3xl font-semibold">Your Laundry</h1>
+        </header>
 
-      <section aria-labelledby="attention-heading" className="space-y-3">
-        <h2 id="attention-heading" className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          Needs Your Attention
-        </h2>
-        <AttentionCard attention={attention} onAction={() => navigate(createPageUrl("Session"))} />
-      </section>
+        <section aria-labelledby="attention-heading" className="space-y-3">
+          <h2 id="attention-heading" className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            Needs Your Attention
+          </h2>
+          <AttentionCard attention={attention} onAction={() => navigate(createPageUrl("Session"))} />
+        </section>
 
-      <CarePanel view="all" label="Laundry Care Guide" />
-    </div>
+        <CarePanel view="all" label="Laundry Care Guide" />
+      </div>
+    </>
   );
 }

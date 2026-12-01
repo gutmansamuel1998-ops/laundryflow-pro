@@ -134,7 +134,7 @@ export default function LoadBuilder({ onCreateLoad, onCancel, isFirstLoad, prese
                     </div>
                     <p className="font-medium text-sm">{type.label}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{type.desc}</p>
-                    {type.highlight && <p className="text-[10px] text-amber-600 font-semibold mt-1">🆕 Anti-bleed settings</p>}
+                    {type.highlight && <p className="text-[11px] text-amber-600 font-semibold mt-1">🆕 Anti-bleed settings</p>}
                   </Card>
                 );
               })}

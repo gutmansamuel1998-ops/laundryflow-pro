@@ -241,7 +241,7 @@ export default function AirDryTracker() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        className="h-11 w-11 text-muted-foreground hover:text-destructive"
                         onClick={() => deleteMutation.mutate(session.id)}
                         aria-label={`Remove air dry session for ${session.item_names}`}
                       >
@@ -250,7 +250,7 @@ export default function AirDryTracker() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-8 w-8 text-muted-foreground hover:text-teal-600"
+                        className="h-11 w-11 text-muted-foreground hover:text-teal-600"
                         onClick={() => doneMutation.mutate(session.id)}
                         aria-label={`Mark ${session.item_names} as dry and done`}
                       >

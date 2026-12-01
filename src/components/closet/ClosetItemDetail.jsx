@@ -102,7 +102,7 @@ export default function ClosetItemDetail({
                 {activeTags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {activeTags.map(t => (
-                      <span key={t.id} className="text-[10px] bg-secondary text-muted-foreground rounded-full px-2 py-0.5 border border-border">
+                      <span key={t.id} className="text-[11px] bg-secondary text-muted-foreground rounded-full px-2 py-0.5 border border-border">
                         {t.emoji} {t.label}
                       </span>
                     ))}

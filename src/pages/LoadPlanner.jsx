@@ -394,19 +394,19 @@ Respond with a JSON matching the schema exactly.`,
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${TEMP_COLORS[load.wash_temp] || "bg-gray-100 text-gray-700"}`}>
                             {load.wash_temp?.replace("_", " ")}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">{load.wash_temp_celsius}</span>
+                          <span className="text-[11px] text-muted-foreground">{load.wash_temp_celsius}</span>
                         </div>
                         <div className="flex flex-col items-center bg-secondary/50 rounded-xl p-3 gap-1">
                           <Wind className="w-4 h-4 text-muted-foreground" />
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${DRY_COLORS[load.dry_method] || "bg-gray-100 text-gray-700"}`}>
                             {load.dry_method?.replace(/_/g, " ")}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">Drying</span>
+                          <span className="text-[11px] text-muted-foreground">Drying</span>
                         </div>
                         <div className="flex flex-col items-center bg-secondary/50 rounded-xl p-3 gap-1">
                           <Shirt className="w-4 h-4 text-muted-foreground" />
                           <span className="text-xs font-semibold text-center leading-tight">{load.spin_speed}</span>
-                          <span className="text-[10px] text-muted-foreground">Spin</span>
+                          <span className="text-[11px] text-muted-foreground">Spin</span>
                         </div>
                       </div>
 

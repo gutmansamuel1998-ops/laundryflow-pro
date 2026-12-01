@@ -63,9 +63,15 @@ export default function Supplies() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Supply.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['supplies'] });
+    // The card updates the moment the level changes; a failed save puts the old values back.
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['supplies'] });
+      const previous = queryClient.getQueryData(['supplies']);
+      queryClient.setQueryData(['supplies'], (old = []) => old.map((s) => (s.id === id ? { ...s, ...data } : s)));
+      return { previous };
     },
+    onError: (_error, _vars, context) => queryClient.setQueryData(['supplies'], context?.previous ?? []),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['supplies'] }),
   });
 
   const deleteMutation = useMutation({
@@ -325,7 +331,7 @@ export default function Supplies() {
                         key={preset.name}
                         onClick={() => handlePresetSelect(preset)}
                         aria-label={`Quick add ${preset.name}`}
-                        className="px-3 py-1.5 rounded-lg text-xs bg-secondary hover:bg-secondary/80 transition-colors"
+                        className="inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-lg text-xs bg-secondary hover:bg-secondary/80 transition-colors"
                       >
                         {preset.name}
                       </button>

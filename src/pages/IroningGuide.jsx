@@ -269,12 +269,12 @@ export default function IroningGuide() {
                           className={`w-2 h-2 rounded-full ${i < cfg.dots ? cfg.dotColor : "bg-muted-foreground/20"}`}
                         />
                       ))}
-                      <span className="text-[10px] text-muted-foreground ml-1">{guide.heatLabel}</span>
+                      <span className="text-[11px] text-muted-foreground ml-1">{guide.heatLabel}</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1 mt-1.5">
                       <Droplets className={`w-3 h-3 ${guide.steam ? "text-blue-400" : "text-muted-foreground/30"}`} />
-                      <span className="text-[10px] text-muted-foreground">{guide.steam ? "Steamer-friendly" : "Use with care"}</span>
+                      <span className="text-[11px] text-muted-foreground">{guide.steam ? "Steamer-friendly" : "Use with care"}</span>
                     </div>
                   )}
                 </button>

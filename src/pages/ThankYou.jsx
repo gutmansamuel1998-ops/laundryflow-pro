@@ -5,18 +5,15 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
-import confetti from "canvas-confetti";
 
 export default function ThankYou() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Fire confetti
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
+    // Loaded only here, so the celebration never slows down the rest of the app.
+    import("canvas-confetti")
+      .then((mod) => mod.default({ particleCount: 100, spread: 70, origin: { y: 0.6 } }))
+      .catch(() => {});
   }, []);
 
   return (
