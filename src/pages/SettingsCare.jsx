@@ -14,6 +14,7 @@ import {
 import { useNativePermission } from "@/hooks/useNativePermission";
 import { BigButton, MinutesStepper, OptionGroup, Panel, ToggleRow } from "@/components/session/ui";
 import CarePanel from "@/components/session/CarePanel";
+import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
 import { gameAudio, TIMER_VOLUME } from "@/lib/gameAudio";
 import { sensoryProfile, soundForEvent } from "@/lib/gameRewards";
 
@@ -342,6 +343,8 @@ export default function SettingsCare() {
           ))}
         </ul>
       </details>
+
+      <DeleteAccountSection />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { ShoppingCart, AlertCircle, CheckCircle, Trash2, Calendar, Package, Tren
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function ShoppingList() {
   const queryClient = useQueryClient();
@@ -72,6 +73,14 @@ export default function ShoppingList() {
 
   return (
     <div className="min-h-screen pb-24">
+      <PullToRefresh
+        onRefresh={() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["supplies"] }),
+            queryClient.invalidateQueries({ queryKey: ["shopping-items"] }),
+          ])
+        }
+      />
       <div className="max-w-2xl mx-auto px-5 pt-8">
         <div className="flex items-center justify-between mb-6">
           <div>

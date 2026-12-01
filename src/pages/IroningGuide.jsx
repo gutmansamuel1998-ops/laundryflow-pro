@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Flame, Droplets, Wind, AlertTriangle, CheckCircle, Info, Zap } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 
 const fabricGuides = [
   {
@@ -202,15 +203,7 @@ export default function IroningGuide() {
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50 px-4 py-3 flex items-center gap-3">
-        <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-lg font-semibold leading-tight">Ironing Guide</h1>
-          <p className="text-xs text-muted-foreground">Fabric-by-fabric care tips</p>
-        </div>
-      </div>
+      <PageHeader title="Ironing Guide" subtitle="Fabric-by-fabric care tips" fallback="/" compact sticky />
 
       <div className="max-w-2xl mx-auto px-4 pt-5 space-y-6">
 

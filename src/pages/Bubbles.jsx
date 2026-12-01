@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { motion } from "framer-motion";
 import MessageBubble from "@/components/bubbles/MessageBubble";
+import PageHeader from "@/components/PageHeader";
 
 const AGENT_NAME = "bubbles";
 
@@ -72,18 +73,21 @@ export default function Bubbles() {
   return (
     <div className="min-h-screen pb-24 flex flex-col">
       <div className="max-w-lg mx-auto w-full px-5 pt-8 flex-1 flex flex-col">
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 mb-1">
-          <span className="text-2xl leading-none" role="img" aria-label="Bubbles">🫧</span>
-          <h1 className="text-2xl font-semibold tracking-tight">Bubbles</h1>
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
+          <PageHeader
+            title="Bubbles"
+            subtitle="Your warm laundry accountability companion"
+            fallback="/"
+            icon={<span className="text-2xl leading-none" role="img" aria-label="Bubbles">🫧</span>}
+          />
         </motion.div>
-        <p className="text-sm text-muted-foreground mb-4">Your warm laundry accountability companion</p>
 
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" aria-label="Loading" />
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto space-y-3 mb-4" role="log" aria-live="polite" aria-label="Conversation with Bubbles">
+          <div className="flex-1 overflow-y-auto overscroll-contain space-y-3 mb-4" role="log" aria-live="polite" aria-label="Conversation with Bubbles">
             {messages.length === 0 && (
               <div className="text-center text-sm text-muted-foreground mt-8 px-6">
                 <p className="mb-2">Hi! I'm Bubbles 🫧</p>

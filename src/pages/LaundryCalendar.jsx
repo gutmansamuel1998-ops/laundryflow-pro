@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, CalendarDays, Bell } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import CalendarGrid from "@/components/calendar/CalendarGrid";
+import PullToRefresh from "@/components/PullToRefresh";
 import FrequencyHeatmap from "@/components/calendar/FrequencyHeatmap";
 import DayScheduleDrawer from "@/components/calendar/DayScheduleDrawer";
 import { isBefore, startOfDay } from "date-fns";
@@ -102,6 +103,15 @@ export default function LaundryCalendar() {
 
   return (
     <div className="min-h-screen pb-28">
+      <PullToRefresh
+        onRefresh={() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+            queryClient.invalidateQueries({ queryKey: ["household-members"] }),
+            queryClient.invalidateQueries({ queryKey: ["household-categories"] }),
+          ])
+        }
+      />
       <div className="max-w-lg mx-auto px-5 pt-8">
 
         {/* Header */}

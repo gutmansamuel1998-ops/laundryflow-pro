@@ -6,6 +6,7 @@ import {
   Sparkles, Brain, CalendarClock, BarChart2, Package,
   ShieldCheck, Zap, CheckCircle2, ArrowRight, Star, MessageCircle, Loader2
 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 
 const FEATURES = [
   {
@@ -117,6 +118,7 @@ export default function Premium() {
   };
   return (
     <div className="min-h-screen bg-background pb-28">
+      <PageHeader title={null} fallback="/" className="px-5 pt-4" />
       {/* Hero */}
       <div className="bg-gradient-to-br from-primary/15 via-accent/10 to-background px-5 pt-14 pb-10 text-center">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>

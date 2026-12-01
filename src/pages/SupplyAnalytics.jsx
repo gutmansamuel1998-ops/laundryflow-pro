@@ -7,6 +7,7 @@ import { BarChart2, TrendingDown, Calendar, Package, ArrowLeft, Zap } from "luci
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import PageHeader from "@/components/PageHeader";
 import UsageTrendChart from "@/components/analytics/UsageTrendChart";
 import DepletionRateChart from "@/components/analytics/DepletionRateChart";
 import RestockCalendar from "@/components/analytics/RestockCalendar";
@@ -48,20 +49,12 @@ export default function SupplyAnalytics() {
       <div className="max-w-2xl mx-auto px-5 pt-8">
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-xl"
-            onClick={() => navigate(createPageUrl("Supplies"))}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Supply Analytics</h1>
-            <p className="text-sm text-muted-foreground">Usage trends & restock predictions</p>
-          </div>
-        </div>
+        <PageHeader
+          title="Supply Analytics"
+          subtitle="Usage trends & restock predictions"
+          fallback="/Supplies"
+          className="mb-6"
+        />
 
         {isLoading ? (
           <div className="text-center py-16 text-muted-foreground">Loading analytics...</div>

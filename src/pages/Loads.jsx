@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import LoadCard from "@/components/laundry/LoadCard";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Shirt, Bath, BedDouble, Sparkles, Layers, CheckCircle, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import PullToRefresh from "@/components/PullToRefresh";
 
 const loadTypeConfig = {
   everyday_clothes: { label: "Clothes", icon: Shirt, color: "bg-blue-50 text-blue-600" },
@@ -21,6 +22,7 @@ const loadTypeConfig = {
 
 export default function Loads() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState("active");
 
   const { data: allLoads = [], isLoading } = useQuery({
@@ -34,6 +36,7 @@ export default function Loads() {
 
   return (
     <div className="min-h-screen pb-28">
+      <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ["all-loads"] })} />
       <div className="max-w-lg mx-auto px-6 pt-10">
         {/* Live region: announces tab switch and load counts */}
         <div aria-live="polite" aria-atomic="true" className="sr-only">

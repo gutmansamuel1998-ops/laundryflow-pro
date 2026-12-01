@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, Thermometer, Wind, Shirt, AlertTriangle, CheckCircle, RefreshCw, Package, ShoppingBasket, CheckSquare, Square, ChevronDown, ChevronUp } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 
 const TEMP_COLORS = {
   cold: "bg-blue-100 text-blue-700",
@@ -151,15 +152,16 @@ Respond with a JSON matching the schema exactly.`,
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Shirt className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Load Planner</h1>
-              <p className="text-sm text-muted-foreground">AI-optimized cycle settings for your garments</p>
-            </div>
-          </div>
+          <PageHeader
+            title="Load Planner"
+            subtitle="AI-optimized cycle settings for your garments"
+            fallback="/"
+            icon={
+              <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
+                <Shirt className="w-5 h-5 text-primary" aria-hidden="true" />
+              </div>
+            }
+          />
         </motion.div>
 
         {/* Closet Picker */}

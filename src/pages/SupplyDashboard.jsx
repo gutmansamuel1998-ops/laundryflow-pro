@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertCircle, ShoppingCart, CheckCircle2, Package, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "@/components/PageHeader";
 
 export default function SupplyDashboard() {
   const queryClient = useQueryClient();
@@ -60,15 +61,12 @@ export default function SupplyDashboard() {
       <div className="max-w-lg mx-auto px-5 pt-8">
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back" className="rounded-xl h-11 w-11">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Supply Dashboard</h1>
-            <p className="text-sm text-muted-foreground">Live inventory overview</p>
-          </div>
-        </div>
+        <PageHeader
+          title="Supply Dashboard"
+          subtitle="Live inventory overview"
+          fallback="/Supplies"
+          className="mb-6"
+        />
 
         {/* Summary Banner */}
         {lowSupplies.length > 0 && (

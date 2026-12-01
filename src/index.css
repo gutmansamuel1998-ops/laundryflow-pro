@@ -187,3 +187,80 @@
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* ── Mobile shell (iOS WebView / Capacitor) ───────────────────────────────── */
+
+/* Safe areas: viewport-fit=cover lets the app paint under the notch and the home indicator, so the
+   edges that touch them add the device's own inset. Both resolve to 0 on desktop browsers. */
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-area-pt {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* No rubber-band bounce and no browser pull-to-refresh inside the native shell. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
+/* Inner scroll areas keep their scrolling to themselves instead of chaining to the page. */
+[role="dialog"],
+[data-radix-popper-content-wrapper],
+.overscroll-contain {
+  overscroll-behavior: contain;
+}
+
+/* Controls behave like native ones: no text selection, no blue tap flash. Reading text, articles
+   and message bubbles stay selectable. */
+button,
+nav,
+[role="button"],
+[role="tab"],
+[role="switch"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+li,
+article,
+input,
+textarea,
+[role="log"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Device dark mode fallback: covers the first paint and any browser without the theme
+   initialiser. Mirrors the .dark values above and leaves high contrast alone. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.high-contrast) {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 80%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+  }
+}

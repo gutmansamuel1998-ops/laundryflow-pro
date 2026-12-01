@@ -6,44 +6,49 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-import TagScanner from '@/pages/TagScanner';
-import StainGuidance from '@/pages/StainGuidance';
-import RoutineBuilder from '@/pages/RoutineBuilder';
-import BusinessInfo from '@/pages/BusinessInfo';
-import PrivacyPolicy from '@/pages/PrivacyPolicy';
-import TermsOfService from '@/pages/TermsOfService';
-import RefundPolicy from '@/pages/RefundPolicy';
-import ThankYou from '@/pages/ThankYou';
-import Supplies from '@/pages/Supplies';
-import ShoppingList from '@/pages/ShoppingList';
-import SupplyAnalytics from '@/pages/SupplyAnalytics';
-import SupplyDashboard from '@/pages/SupplyDashboard';
-import CycleRecommender from '@/pages/CycleRecommender';
-import LaundryCalendar from '@/pages/LaundryCalendar';
-import Premium from '@/pages/Premium';
-import SmartWash from '@/pages/SmartWash';
-import SmartPredictions from '@/pages/SmartPredictions';
-import SmartPlanner from '@/pages/SmartPlanner';
-import StainScanner from '@/pages/StainScanner';
-import SmartScheduler from '@/pages/SmartScheduler';
-import FabricCareLibrary from '@/pages/FabricCareLibrary';
-import LoadPlanner from '@/pages/LoadPlanner';
-import DigitalCloset from '@/pages/DigitalCloset';
-import LaundryBasket from '@/pages/LaundryBasket';
-import AirDryTracker from '@/pages/AirDryTracker';
-import IroningGuide from '@/pages/IroningGuide';
-import IroningQueue from '@/pages/IroningQueue';
-import IroningDashboard from '@/pages/IroningDashboard';
-import HouseholdManagement from '@/pages/HouseholdManagement';
-import DormUtilities from '@/pages/DormUtilities';
-import LaundryFunds from '@/pages/LaundryFunds';
-import Bubbles from '@/pages/Bubbles';
+import { lazy, Suspense } from 'react';
+import PageLoading from '@/components/PageLoading';
 import PremiumGuard from '@/components/premium/PremiumGuard';
-import Session from '@/pages/Session';
-import SettingsCare from '@/pages/SettingsCare';
-import HomeLegacy from '@/legacy/HomeLegacy';
 import NativeAuthReturn from '@/pages/NativeAuthReturn';
 import NativeSignIn from '@/components/auth/NativeSignIn';
+
+// Pages are fetched the first time they are opened, so the first screen (and the native shell)
+// starts before every other page has downloaded. The spinner below is the app's existing one.
+const TagScanner = lazy(() => import('@/pages/TagScanner'));
+const StainGuidance = lazy(() => import('@/pages/StainGuidance'));
+const RoutineBuilder = lazy(() => import('@/pages/RoutineBuilder'));
+const BusinessInfo = lazy(() => import('@/pages/BusinessInfo'));
+const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
+const RefundPolicy = lazy(() => import('@/pages/RefundPolicy'));
+const ThankYou = lazy(() => import('@/pages/ThankYou'));
+const Supplies = lazy(() => import('@/pages/Supplies'));
+const ShoppingList = lazy(() => import('@/pages/ShoppingList'));
+const SupplyAnalytics = lazy(() => import('@/pages/SupplyAnalytics'));
+const SupplyDashboard = lazy(() => import('@/pages/SupplyDashboard'));
+const CycleRecommender = lazy(() => import('@/pages/CycleRecommender'));
+const LaundryCalendar = lazy(() => import('@/pages/LaundryCalendar'));
+const Premium = lazy(() => import('@/pages/Premium'));
+const SmartWash = lazy(() => import('@/pages/SmartWash'));
+const SmartPredictions = lazy(() => import('@/pages/SmartPredictions'));
+const SmartPlanner = lazy(() => import('@/pages/SmartPlanner'));
+const StainScanner = lazy(() => import('@/pages/StainScanner'));
+const SmartScheduler = lazy(() => import('@/pages/SmartScheduler'));
+const FabricCareLibrary = lazy(() => import('@/pages/FabricCareLibrary'));
+const LoadPlanner = lazy(() => import('@/pages/LoadPlanner'));
+const DigitalCloset = lazy(() => import('@/pages/DigitalCloset'));
+const LaundryBasket = lazy(() => import('@/pages/LaundryBasket'));
+const AirDryTracker = lazy(() => import('@/pages/AirDryTracker'));
+const IroningGuide = lazy(() => import('@/pages/IroningGuide'));
+const IroningQueue = lazy(() => import('@/pages/IroningQueue'));
+const IroningDashboard = lazy(() => import('@/pages/IroningDashboard'));
+const HouseholdManagement = lazy(() => import('@/pages/HouseholdManagement'));
+const DormUtilities = lazy(() => import('@/pages/DormUtilities'));
+const LaundryFunds = lazy(() => import('@/pages/LaundryFunds'));
+const Bubbles = lazy(() => import('@/pages/Bubbles'));
+const Session = lazy(() => import('@/pages/Session'));
+const SettingsCare = lazy(() => import('@/pages/SettingsCare'));
+const HomeLegacy = lazy(() => import('@/legacy/HomeLegacy'));
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -80,7 +85,8 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
+    <Suspense fallback={<PageLoading />}>
+      <Routes>
       <Route path="/" element={
         <LayoutWrapper currentPageName={mainPageKey}>
           <MainPage />
@@ -275,8 +281,9 @@ const AuthenticatedApp = () => {
       } />
       {/* Used only to finish signing in to the native app from the phone's browser (see src/lib/nativeAuth.js) */}
       <Route path="/NativeAuthReturn" element={<NativeAuthReturn />} />
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 

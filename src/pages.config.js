@@ -47,12 +47,16 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
-import Guides from './pages/Guides';
-import Home from './pages/Home';
-import LaundryMode from './pages/LaundryMode';
-import Loads from './pages/Loads';
-import Settings from './pages/Settings';
+import { lazy } from 'react';
 import __Layout from './Layout.jsx';
+
+// Each page is fetched the first time it is opened, so the app starts on the Home screen instead of
+// downloading every page up front. Suspense in Layout/App shows the existing spinner meanwhile.
+const Guides = lazy(() => import('./pages/Guides'));
+const Home = lazy(() => import('./pages/Home'));
+const LaundryMode = lazy(() => import('./pages/LaundryMode'));
+const Loads = lazy(() => import('./pages/Loads'));
+const Settings = lazy(() => import('./pages/Settings'));
 
 
 export const PAGES = {
