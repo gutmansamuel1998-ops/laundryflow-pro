@@ -135,20 +135,19 @@ export default function DigitalCloset() {
     setIsChecking(true);
     setCheckResult(null);
     const garments = items.map(i => ({ name: i.name, category: i.category, fabric: i.fabric_composition || "unknown", care: i.care_instructions || "none", color: i.color }));
-    const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a fabric care expert. Wash cycle: ${selectedCycle}. Supplies: ${selectedSupplies.join(", ") || "none"}. Garments: ${JSON.stringify(garments)}. Check each for cycle and supply safety. Return overall_safe, summary, garment_results (name, cycle_safety, supply_safety, cycle_warning, supply_warning, recommendation), and tips.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          overall_safe: { type: "boolean" },
-          summary: { type: "string" },
-          garment_results: { type: "array", items: { type: "object", properties: { name: { type: "string" }, cycle_safety: { type: "string", enum: ["safe","risky","damaging"] }, supply_safety: { type: "string", enum: ["safe","risky","damaging"] }, cycle_warning: { type: "string" }, supply_warning: { type: "string" }, recommendation: { type: "string" } } } },
-          tips: { type: "array", items: { type: "string" } }
-        }
-      }
-    });
-    setCheckResult(result);
-    setIsChecking(false);
+    // The AI call runs on the server, where the premium entitlement is checked.
+    try {
+      const result = await base44.functions.invoke("aiWashSafetyCheck", {
+        cycle: selectedCycle,
+        supplies: selectedSupplies,
+        garments,
+      });
+      setCheckResult(result.data);
+    } catch {
+      setCheckCycleError("Couldn't run the safety check right now. Please try again.");
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   const filteredItems = items.filter(item => {

@@ -29,6 +29,10 @@ Deno.serve(async (req) => {
     // Signed-in users only.
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Barcode scanning (including its AI fallback) is a premium feature.
+    if (!user.has_premium && user.role !== 'admin') {
+      return Response.json({ error: 'Premium subscription required' }, { status: 403 });
+    }
     if (!allow(user.id)) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
     const body = await req.json().catch(() => ({}));

@@ -41,34 +41,13 @@ export default function RoutineBuilder() {
     setRoutine(null);
 
     try {
-      const prompt = `Create a simple weekly laundry routine suggestion for someone with:
-- Household size: ${inputs.household_size} person(s)
-- Target loads per week: ${inputs.loads_per_week}
-- Environment: ${inputs.environment === "shared" ? "shared laundry room" : "in-unit laundry"}
-
-Provide a suggested schedule with specific days and load types (e.g., "Monday — gym clothes", "Thursday — everyday clothes"). Keep it optional and flexible in tone. Format as a simple list.`;
-
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            routine: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  day: { type: "string" },
-                  load_type: { type: "string" }
-                }
-              }
-            },
-            note: { type: "string" }
-          }
-        }
+      // The AI call runs on the server, where the premium entitlement is checked.
+      const response = await base44.functions.invoke("aiRoutineBuilder", {
+        household_size: inputs.household_size,
+        loads_per_week: inputs.loads_per_week,
+        environment: inputs.environment,
       });
-
-      setRoutine(response);
+      setRoutine(response.data);
     } catch (error) {
       setRoutine({
         routine: [],

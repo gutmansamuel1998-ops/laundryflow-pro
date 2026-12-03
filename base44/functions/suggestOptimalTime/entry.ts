@@ -8,6 +8,10 @@ Deno.serve(async (req) => {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Paid AI work: premium entitlement is enforced here, not only in the client.
+    if (!user.has_premium && user.role !== 'admin') {
+      return Response.json({ error: 'Premium subscription required' }, { status: 403 });
+    }
 
     // Get completed loads from last 60 days
     const sixtyDaysAgo = new Date();

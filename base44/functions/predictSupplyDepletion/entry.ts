@@ -5,6 +5,10 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Paid AI work: premium entitlement is enforced here, not only in the client.
+    if (!user.has_premium && user.role !== 'admin') {
+      return Response.json({ error: 'Premium subscription required' }, { status: 403 });
+    }
 
     // Gather laundry history (last 90 days) and current supplies
     const ninetyDaysAgo = new Date();
