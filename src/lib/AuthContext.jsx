@@ -30,16 +30,25 @@ export const AuthProvider = ({ children }) => {
     let cancelled = false;
     listenForAuthReturn({
       onUrl: (url) => {
-        const result = completeNativeLogin(url, {
+        // The link carries only a one-time code; the token comes back from the hand-off once this
+        // device proves it holds the verifier it never shared.
+        completeNativeLogin(url, {
           setToken: (token) => {
             base44.auth.setToken(token);
             appParams.token = token;
           },
-        });
-        if (result.ok) {
-          closeNativeBrowser();
-          checkAppState();
-        }
+          redeem: ({ code, state, verifier }) =>
+            base44.functions
+              .invoke("nativeAuthHandoff", { action: "redeem", code, state, verifier })
+              .then((response) => response && response.data),
+        })
+          .then((result) => {
+            if (result.ok) {
+              closeNativeBrowser();
+              checkAppState();
+            }
+          })
+          .catch(() => {});
       },
     })
       .then((off) => {

@@ -1,0 +1,56 @@
+{
+  "name": "NativeAuthHandoff",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Random one-time code carried in the app link"
+    },
+    "state": {
+      "type": "string",
+      "description": "The one-time sign-in state the app created"
+    },
+    "verifier": {
+      "type": "string",
+      "description": "Secret kept on the device; required to redeem the code"
+    },
+    "token": {
+      "type": "string",
+      "description": "The signed-in person's access token, held for a few minutes at most"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this hand-off stops being valid"
+    }
+  },
+  "required": [
+    "code",
+    "state",
+    "verifier",
+    "token",
+    "expires_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

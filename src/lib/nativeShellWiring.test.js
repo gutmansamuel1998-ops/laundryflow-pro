@@ -46,6 +46,13 @@ test("the app only trusts a return link that matches the sign-in it started", ()
   assert.match(auth, /completeNativeLogin\(url/);
 });
 
+test("the app link carries only a one-time code, never the access token", () => {
+  const code = withoutComments(nativeAuth);
+  assert.doesNotMatch(code, /access_token=\$\{/);
+  assert.match(code, /\$\{NATIVE_SCHEME\}:\/\/\$\{AUTH_HOST\}\?c=/);
+  assert.match(withoutComments(returnPage), /nativeAuthHandoff/);
+});
+
 test("the return page never prints the token and needs the one-time code", () => {
   const code = withoutComments(returnPage);
   assert.match(code, /isValidState\(state\)/);

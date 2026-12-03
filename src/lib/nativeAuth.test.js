@@ -19,6 +19,8 @@ import { PUBLISHED_ORIGIN } from "./runtimeConfig.js";
 import { memoryStorage } from "./notificationTestKit.js";
 
 const STATE = "AbCdEfGhIjKlMnOpQrStUvWx"; // 24 chars, url-safe
+const VERIFIER = "ZyXwVuTsRqPoNmLkJiHgFeDc"; // 24 chars, url-safe
+const CODE = "0123456789abcdef0123456789abcdef";
 const TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJlMTIzNDU2Nzg5";
 const T = 1_700_000_000_000;
 
@@ -27,10 +29,23 @@ const fakeBrowser = () => {
   return { calls, Plugins: { Browser: { open: async (a) => calls.push(["open", a.url]), close: async () => calls.push(["close"]) } } };
 };
 
+const pending = () => {
+  const storage = memoryStorage();
+  storage.setItem(STATE_KEY, JSON.stringify({ state: STATE, verifier: VERIFIER, at: T }));
+  return storage;
+};
+
 test("sign-in opens the normal Base44 login page, returning to the published site's return page with the state", async () => {
   const cap = fakeBrowser();
   const storage = memoryStorage();
-  const r = await startNativeLogin({ cap, appBaseUrl: "https://easy-laundry-flow.base44.app", storage, now: T, randomState: () => STATE });
+  const r = await startNativeLogin({
+    cap,
+    appBaseUrl: "https://easy-laundry-flow.base44.app",
+    storage,
+    now: T,
+    randomState: () => STATE,
+    randomVerifier: () => VERIFIER,
+  });
   assert.equal(r.ok, true);
   const url = new URL(cap.calls[0][1]);
   assert.equal(url.origin + url.pathname, "https://easy-laundry-flow.base44.app/login");
@@ -38,13 +53,21 @@ test("sign-in opens the normal Base44 login page, returning to the published sit
   assert.equal(from.origin, PUBLISHED_ORIGIN);
   assert.equal(from.pathname, "/NativeAuthReturn");
   assert.equal(from.searchParams.get("s"), STATE);
-  assert.deepEqual(JSON.parse(storage.getItem(STATE_KEY)), { state: STATE, at: T });
+  assert.equal(from.searchParams.get("v"), VERIFIER);
+  assert.deepEqual(JSON.parse(storage.getItem(STATE_KEY)), { state: STATE, verifier: VERIFIER, at: T });
 });
 
 test("sign-in without the browser plugin or storage fails cleanly and opens nothing", async () => {
   assert.equal((await startNativeLogin({ cap: {}, appBaseUrl: "https://a", storage: memoryStorage() })).reason, "no_browser_plugin");
   assert.equal((await startNativeLogin({ cap: fakeBrowser(), appBaseUrl: "https://a", storage: null })).reason, "no_storage");
-  assert.equal((await startNativeLogin({ cap: fakeBrowser(), appBaseUrl: "https://a", storage: memoryStorage(), randomState: () => "short" })).reason, "bad_state");
+  assert.equal(
+    (await startNativeLogin({ cap: fakeBrowser(), appBaseUrl: "https://a", storage: memoryStorage(), randomState: () => "short" })).reason,
+    "bad_state",
+  );
+  assert.equal(
+    (await startNativeLogin({ cap: fakeBrowser(), appBaseUrl: "https://a", storage: memoryStorage(), randomVerifier: () => "short" })).reason,
+    "bad_state",
+  );
 });
 
 test("if the browser cannot be opened the pending state is removed", async () => {
@@ -55,17 +78,20 @@ test("if the browser cannot be opened the pending state is removed", async () =>
   assert.equal(storage.getItem(STATE_KEY), null);
 });
 
-test("the app link round-trips and only our scheme and host are accepted", () => {
-  const link = buildAppLink({ token: TOKEN, state: STATE });
+test("the app link carries only a one-time code and a state, and only our scheme and host are accepted", () => {
+  const link = buildAppLink({ code: CODE, state: STATE });
   assert.equal(link.startsWith(`${NATIVE_SCHEME}://${AUTH_HOST}?`), true);
-  assert.deepEqual(parseAppLink(link), { token: TOKEN, state: STATE });
+  assert.equal(link.includes(TOKEN), false);
+  assert.deepEqual(parseAppLink(link), { code: CODE, state: STATE });
   for (const bad of [
-    `https://${AUTH_HOST}?access_token=${TOKEN}&s=${STATE}`,
-    `other.app://${AUTH_HOST}?access_token=${TOKEN}&s=${STATE}`,
-    `${NATIVE_SCHEME}://evil?access_token=${TOKEN}&s=${STATE}`,
+    `https://${AUTH_HOST}?c=${CODE}&s=${STATE}`,
+    `other.app://${AUTH_HOST}?c=${CODE}&s=${STATE}`,
+    `${NATIVE_SCHEME}://evil?c=${CODE}&s=${STATE}`,
     `${NATIVE_SCHEME}://${AUTH_HOST}?s=${STATE}`,
-    `${NATIVE_SCHEME}://${AUTH_HOST}?access_token=${TOKEN}`,
-    `${NATIVE_SCHEME}://${AUTH_HOST}?access_token=<script>&s=${STATE}`,
+    `${NATIVE_SCHEME}://${AUTH_HOST}?c=${CODE}`,
+    `${NATIVE_SCHEME}://${AUTH_HOST}?c=<script>&s=${STATE}`,
+    // a token in the link is refused outright: the app never takes a credential from a link
+    `${NATIVE_SCHEME}://${AUTH_HOST}?access_token=${TOKEN}&s=${STATE}`,
     "not a url",
     "",
     null,
@@ -75,56 +101,102 @@ test("the app link round-trips and only our scheme and host are accepted", () =>
   }
 });
 
-test("a link is not built from a missing token or a bad state", () => {
-  assert.equal(buildAppLink({ token: null, state: STATE }), null);
-  assert.equal(buildAppLink({ token: TOKEN, state: "x" }), null);
-  assert.equal(buildAppLink({ token: "has space in it that is long enough", state: STATE }), null);
-  assert.throws(() => buildReturnUrl({ state: "bad" }));
+test("a link is not built from a missing code or a bad state", () => {
+  assert.equal(buildAppLink({ code: null, state: STATE }), null);
+  assert.equal(buildAppLink({ code: CODE, state: "x" }), null);
+  assert.equal(buildAppLink({ code: "has space in it that is long enough", state: STATE }), null);
+  assert.throws(() => buildReturnUrl({ state: "bad", verifier: VERIFIER }));
+  assert.throws(() => buildReturnUrl({ state: STATE, verifier: "bad" }));
+  assert.throws(() => buildReturnUrl({ state: STATE }));
 });
 
-test("completing sign-in: the right state, in time, gives the token to the SDK once", () => {
-  const storage = memoryStorage();
-  storage.setItem(STATE_KEY, JSON.stringify({ state: STATE, at: T }));
+test("completing sign-in: the right state, in time, redeems the code with the device's verifier once", async () => {
+  const storage = pending();
   const got = [];
-  const link = buildAppLink({ token: TOKEN, state: STATE });
-  const r = completeNativeLogin(link, { storage, now: T + 60_000, setToken: (t) => got.push(t) });
+  const seen = [];
+  const redeem = async (args) => {
+    seen.push(args);
+    return { token: TOKEN };
+  };
+  const r = await completeNativeLogin(buildAppLink({ code: CODE, state: STATE }), {
+    storage,
+    now: T + 60_000,
+    setToken: (t) => got.push(t),
+    redeem,
+  });
   assert.deepEqual(r, { ok: true });
   assert.deepEqual(got, [TOKEN]);
+  assert.deepEqual(seen, [{ code: CODE, state: STATE, verifier: VERIFIER }]);
   // replaying the same link does nothing
-  const again = completeNativeLogin(link, { storage, now: T + 61_000, setToken: (t) => got.push(t) });
+  const again = await completeNativeLogin(buildAppLink({ code: CODE, state: STATE }), {
+    storage,
+    now: T + 61_000,
+    setToken: (t) => got.push(t),
+    redeem,
+  });
   assert.equal(again.ok, false);
   assert.equal(again.reason, "no_pending");
   assert.equal(got.length, 1);
 });
 
-test("a forged link is refused: no sign-in started, wrong state, or expired", () => {
-  const link = buildAppLink({ token: TOKEN, state: STATE });
+test("a code that the server refuses, or that yields no token, signs nobody in", async () => {
   const got = [];
   const setToken = (t) => got.push(t);
+  const link = buildAppLink({ code: CODE, state: STATE });
 
-  assert.equal(completeNativeLogin(link, { storage: memoryStorage(), now: T, setToken }).reason, "no_pending");
+  const refused = await completeNativeLogin(link, { storage: pending(), now: T, setToken, redeem: async () => null });
+  assert.equal(refused.reason, "redeem_failed");
 
-  const other = memoryStorage();
-  other.setItem(STATE_KEY, JSON.stringify({ state: "ZZZZZZZZZZZZZZZZZZZZZZZZ", at: T }));
-  assert.equal(completeNativeLogin(link, { storage: other, now: T + 1000, setToken }).reason, "state_mismatch");
+  const wrong = await completeNativeLogin(link, { storage: pending(), now: T, setToken, redeem: async () => ({ token: "short" }) });
+  assert.equal(wrong.reason, "redeem_failed");
 
-  const old = memoryStorage();
-  old.setItem(STATE_KEY, JSON.stringify({ state: STATE, at: T }));
-  assert.equal(completeNativeLogin(link, { storage: old, now: T + STATE_TTL_MS + 1, setToken }).reason, "expired");
-  assert.equal(old.getItem(STATE_KEY), null);
+  const failed = await completeNativeLogin(link, {
+    storage: pending(),
+    now: T,
+    setToken,
+    redeem: async () => { throw new Error("offline"); },
+  });
+  assert.equal(failed.reason, "redeem_failed");
 
-  assert.equal(completeNativeLogin("https://evil.example/?access_token=x", { storage: memoryStorage(), now: T, setToken }).reason, "not_auth_link");
+  assert.equal((await completeNativeLogin(link, { storage: pending(), now: T, setToken })).reason, "no_redeemer");
   assert.deepEqual(got, []);
 });
 
-test("a state is not accepted from the future (clock tampering) or when storage holds garbage", () => {
-  const link = buildAppLink({ token: TOKEN, state: STATE });
+test("a forged link is refused: no sign-in started, wrong state, or expired", async () => {
+  const link = buildAppLink({ code: CODE, state: STATE });
+  const got = [];
+  const setToken = (t) => got.push(t);
+  const redeem = async () => ({ token: TOKEN });
+
+  assert.equal((await completeNativeLogin(link, { storage: memoryStorage(), now: T, setToken, redeem })).reason, "no_pending");
+
+  const other = memoryStorage();
+  other.setItem(STATE_KEY, JSON.stringify({ state: "ZZZZZZZZZZZZZZZZZZZZZZZZ", verifier: VERIFIER, at: T }));
+  assert.equal((await completeNativeLogin(link, { storage: other, now: T + 1000, setToken, redeem })).reason, "state_mismatch");
+
+  const old = pending();
+  assert.equal((await completeNativeLogin(link, { storage: old, now: T + STATE_TTL_MS + 1, setToken, redeem })).reason, "expired");
+  assert.equal(old.getItem(STATE_KEY), null);
+
+  assert.equal(
+    (await completeNativeLogin("https://evil.example/?access_token=x", { storage: memoryStorage(), now: T, setToken, redeem })).reason,
+    "not_auth_link",
+  );
+  assert.deepEqual(got, []);
+});
+
+test("a state is not accepted from the future (clock tampering) or when storage holds garbage", async () => {
+  const link = buildAppLink({ code: CODE, state: STATE });
+  const redeem = async () => ({ token: TOKEN });
   const future = memoryStorage();
-  future.setItem(STATE_KEY, JSON.stringify({ state: STATE, at: T + 10_000 }));
-  assert.equal(completeNativeLogin(link, { storage: future, now: T, setToken: () => {} }).reason, "expired");
+  future.setItem(STATE_KEY, JSON.stringify({ state: STATE, verifier: VERIFIER, at: T + 10_000 }));
+  assert.equal((await completeNativeLogin(link, { storage: future, now: T, setToken: () => {}, redeem })).reason, "expired");
   const junk = memoryStorage();
   junk.setItem(STATE_KEY, "{not json");
-  assert.equal(completeNativeLogin(link, { storage: junk, now: T, setToken: () => {} }).reason, "no_pending");
+  assert.equal((await completeNativeLogin(link, { storage: junk, now: T, setToken: () => {}, redeem })).reason, "no_pending");
+  const noVerifier = memoryStorage();
+  noVerifier.setItem(STATE_KEY, JSON.stringify({ state: STATE, at: T }));
+  assert.equal((await completeNativeLogin(link, { storage: noVerifier, now: T, setToken: () => {}, redeem })).reason, "no_pending");
 });
 
 test("the login URL is the same page the web app uses, with the return address encoded", () => {
