@@ -71,15 +71,35 @@
     "current_level"
   ],
   "rls": {
-    "create": true,
-    "delete": {
+    "create": {
       "created_by_id": "{{user.id}}"
     },
     "read": {
       "created_by_id": "{{user.id}}"
     },
     "update": {
-      "created_by_id": "{{user.id}}"
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     }
   },
   "type": "object"
