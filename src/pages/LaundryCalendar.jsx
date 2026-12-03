@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { format, addMonths, subMonths, isSameDay, addDays, isSameMonth } from "date-fns";
+import { format, addMonths, subMonths, isSameDay, addDays, isSameMonth, startOfMonth, endOfMonth, isAfter } from "date-fns";
 import { expandSchedules } from "@/lib/calendarSchedule";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,9 +48,18 @@ export default function LaundryCalendar() {
     ? [...DEFAULT_HOUSEHOLD_CATEGORIES.map((c) => c.name), ...customCategories]
     : [];
 
-  // Expand recurring schedules into virtual entries for the current month.
-  // Shared with the Home calendar card so both read dates the same way.
-  const allSchedules = useMemo(() => expandSchedules(schedules), [schedules]);
+  // Expand recurring days for exactly what this screen draws: the visible month and the seven-day
+  // reminder strip. Shared with the Home card so both read dates the same way.
+  const allSchedules = useMemo(() => {
+    const today = startOfDay(new Date());
+    const monthStart = startOfMonth(month);
+    const monthEnd = endOfMonth(month);
+    const reminderEnd = addDays(today, 7);
+    return expandSchedules(schedules, {
+      from: isBefore(monthStart, today) ? monthStart : today,
+      to: isAfter(monthEnd, reminderEnd) ? monthEnd : reminderEnd,
+    });
+  }, [schedules, month]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LaundrySchedule.create(data),

@@ -14,15 +14,27 @@ test("the UI flag reports purchases as unavailable", () => {
   assert.equal(CHECKOUT_AVAILABLE, false);
 });
 
-test("createCheckout refuses before it reads the body, the origin or any payment credential", () => {
+test("createCheckout refuses every request before it reads the body, the origin or any payment credential", () => {
   const src = code(read("../../base44/functions/createCheckout/entry.ts"));
-  assert.match(src, /const CHECKOUT_TEMPORARILY_DISABLED = true;/);
-  const guard = src.indexOf("if (CHECKOUT_TEMPORARILY_DISABLED)");
-  assert.ok(guard > 0, "guard present");
-  for (const later of ["req.json()", "Deno.env.get", "wixapis.com", "req.headers"]) {
-    assert.ok(src.indexOf(later) > guard, `${later} must come after the guard`);
+  // Checkout is disabled outright, not behind a flag: no switch exists that could turn it back on.
+  assert.doesNotMatch(src, /CHECKOUT_TEMPORARILY_DISABLED|CHECKOUT_ENABLED/);
+  // The handler takes no request argument at all, so nothing a caller sends can reach a price,
+  // an origin or a payment credential.
+  assert.match(src, /Deno\.serve\(async \(\) =>/);
+  for (const forbidden of [
+    "req.json()",
+    "req.headers",
+    "Deno.env.get",
+    "wixapis.com",
+    "createCheckout(",
+    "has_premium",
+  ]) {
+    assert.ok(!src.includes(forbidden), `${forbidden} must not appear`);
   }
-  assert.match(src.slice(guard, guard + 400), /status: 503/);
+  // The refusal is the only response this function can produce.
+  assert.equal(src.match(/Response\.json/g).length, 1);
+  assert.match(src, /error: "checkout_unavailable"/);
+  assert.match(src, /status: 503/);
 });
 
 test("both purchase entry points are hidden and their handlers are inert while disabled", () => {
