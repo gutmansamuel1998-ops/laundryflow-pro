@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { format, addMonths, subMonths, isSameDay, addWeeks, addDays, isSameMonth } from "date-fns";
+import { format, addMonths, subMonths, isSameDay, addDays, isSameMonth } from "date-fns";
+import { expandSchedules } from "@/lib/calendarSchedule";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,24 +48,9 @@ export default function LaundryCalendar() {
     ? [...DEFAULT_HOUSEHOLD_CATEGORIES.map((c) => c.name), ...customCategories]
     : [];
 
-  // Expand recurring schedules into virtual entries for the current month
-  const allSchedules = useMemo(() => {
-    const expanded = [...schedules];
-    schedules.forEach((s) => {
-      if (!s.recurring || s.recurring === "none") return;
-      const base = new Date(s.date + "T00:00:00");
-      for (let i = 1; i <= 12; i++) {
-        let next;
-        if (s.recurring === "weekly") next = addWeeks(base, i);
-        else if (s.recurring === "biweekly") next = addWeeks(base, i * 2);
-        else if (s.recurring === "monthly") next = addMonths(base, i);
-        else break;
-        if (next > addMonths(new Date(), 3)) break;
-        expanded.push({ ...s, id: `${s.id}-recur-${i}`, date: format(next, "yyyy-MM-dd"), _virtual: true });
-      }
-    });
-    return expanded;
-  }, [schedules]);
+  // Expand recurring schedules into virtual entries for the current month.
+  // Shared with the Home calendar card so both read dates the same way.
+  const allSchedules = useMemo(() => expandSchedules(schedules), [schedules]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LaundrySchedule.create(data),
