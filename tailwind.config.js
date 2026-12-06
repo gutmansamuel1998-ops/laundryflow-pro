@@ -46,6 +46,10 @@ module.exports = {
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
+  			'status-needs': { DEFAULT: 'hsl(var(--status-needs-bg))', edge: 'hsl(var(--status-needs-edge))', strong: 'hsl(var(--status-needs-strong))' },
+  			'status-running': { DEFAULT: 'hsl(var(--status-running-bg))', edge: 'hsl(var(--status-running-edge))', strong: 'hsl(var(--status-running-strong))' },
+  			'status-done': { DEFAULT: 'hsl(var(--status-done-bg))', edge: 'hsl(var(--status-done-edge))', strong: 'hsl(var(--status-done-strong))' },
+  			'status-notice': { DEFAULT: 'hsl(var(--status-notice-bg))', edge: 'hsl(var(--status-notice-edge))', strong: 'hsl(var(--status-notice-strong))' },
   			chart: {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',

@@ -26,6 +26,19 @@
     --border: 203 22% 80%;
     --input: 205 18% 42%;
     --ring: 200 90% 19%;
+    /* Status colours (Home status card): a pale tint, an edge and a strong text/icon colour for each state. */
+    --status-needs-bg: 197 55% 91%;
+    --status-needs-edge: 200 90% 19%;
+    --status-needs-strong: 200 90% 19%;
+    --status-running-bg: 214 28% 93%;
+    --status-running-edge: 214 22% 42%;
+    --status-running-strong: 214 35% 24%;
+    --status-done-bg: 142 32% 92%;
+    --status-done-edge: 150 50% 26%;
+    --status-done-strong: 152 62% 20%;
+    --status-notice-bg: 40 85% 91%;
+    --status-notice-edge: 30 80% 30%;
+    --status-notice-strong: 28 90% 22%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -62,6 +75,18 @@
     --border: 210 20% 24%;
     --input: 205 15% 55%;
     --ring: 195 75% 70%;
+    --status-needs-bg: 200 45% 16%;
+    --status-needs-edge: 195 75% 70%;
+    --status-needs-strong: 195 75% 78%;
+    --status-running-bg: 214 25% 18%;
+    --status-running-edge: 214 25% 65%;
+    --status-running-strong: 214 40% 82%;
+    --status-done-bg: 150 30% 15%;
+    --status-done-edge: 150 45% 58%;
+    --status-done-strong: 150 50% 75%;
+    --status-notice-bg: 38 40% 16%;
+    --status-notice-edge: 38 80% 60%;
+    --status-notice-strong: 38 85% 75%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -111,6 +136,19 @@
   --border: 0 0% 0%;
   --input: 0 0% 0%;
   --ring: 200 100% 15%;
+  /* Strict: white with black edges. The icon and the words tell the states apart. */
+  --status-needs-bg: 0 0% 100%;
+  --status-needs-edge: 0 0% 0%;
+  --status-needs-strong: 0 0% 0%;
+  --status-running-bg: 0 0% 100%;
+  --status-running-edge: 0 0% 0%;
+  --status-running-strong: 0 0% 0%;
+  --status-done-bg: 0 0% 100%;
+  --status-done-edge: 0 0% 0%;
+  --status-done-strong: 0 0% 0%;
+  --status-notice-bg: 0 0% 100%;
+  --status-notice-edge: 0 0% 0%;
+  --status-notice-strong: 0 0% 0%;
 }
 
 /* Dyslexia-friendly font mode */
