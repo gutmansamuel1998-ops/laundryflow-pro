@@ -28,7 +28,7 @@ const STATUS_ICON = { needs: Bell, running: Clock, done: CheckCircle2, notice: I
 export const statusPanelClass = (status) => STATUS_PANEL[status] || "";
 
 /** A small icon and word at the top of a status card. Renders nothing for "none". */
-export default function StatusEyebrow({ status, label, className }) {
+export default function StatusEyebrow({ status, label, className = "" }) {
   const Icon = STATUS_ICON[status];
   if (!Icon || !label) return null;
   return (
