@@ -3,7 +3,6 @@ import Disclosure from "@/components/session/Disclosure";
 import { BigButton, Panel } from "@/components/session/ui";
 import LaundryDayActions from "@/components/laundryDays/LaundryDayActions";
 import StatusEyebrow, { statusPanelClass } from "@/components/attention/StatusEyebrow";
-import { HOME_COPY } from "@/lib/homeAttention";
 import { cn } from "@/lib/utils";
 import { useLaundryRoutine } from "@/hooks/useLaundryRoutine";
 import { LAUNDRY_DAYS_COPY as COPY, actionNote, homeCardModel, shouldShowDayCard } from "@/lib/laundryRoutineView";
@@ -23,9 +22,9 @@ const DisclosureAny = /** @type {any} */ (Disclosure);
 const BigButtonAny = /** @type {any} */ (BigButton);
 
 // On Home the card can also be the "Needs Your Attention" item for a laundry day. Then Home passes `headline` (the
-// attention wording), `onStart` + `startLabel` (a button that only opens the Session page), and `headingLevel`.
+// attention wording), `onStart` + `startLabel` (a button that only opens the Session page), `statusLabel` (the short word shown with the status colour) and `headingLevel`.
 // Without these props it looks and behaves exactly as before.
-export default function LaundryDayCard({ sessionActive = false, headline = "", onStart = null, startLabel = "Start laundry", headingLevel = 2 }) {
+export default function LaundryDayCard({ sessionActive = false, headline = "", onStart = null, startLabel = "Start laundry", headingLevel = 2, statusLabel = "" }) {
   const Heading = /** @type {any} */ (`h${headingLevel === 3 ? 3 : 2}`);
   const days = useLaundryRoutine();
   const [note, setNote] = useState("");
@@ -58,7 +57,7 @@ export default function LaundryDayCard({ sessionActive = false, headline = "", o
   return (
     <div ref={rootRef}>
     <PanelAny aria-labelledby="laundry-day-heading" className={cn("space-y-4", asAttention && statusPanelClass("needs"))}>
-      {asAttention && <StatusEyebrow status="needs" label={HOME_COPY.statusToday} />}
+      {asAttention && <StatusEyebrow status="needs" label={statusLabel} />}
       <div className="space-y-1">
         <Heading id="laundry-day-heading" ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
           {COPY.cardHeading}

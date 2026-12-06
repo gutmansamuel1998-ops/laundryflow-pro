@@ -44,6 +44,7 @@ export default function Home() {
             headline={attention.headline}
             onStart={() => goTo(attention.action.page)}
             startLabel={attention.action.label}
+            statusLabel={attention.statusLabel}
             headingLevel={3}
           />
         ) : (
