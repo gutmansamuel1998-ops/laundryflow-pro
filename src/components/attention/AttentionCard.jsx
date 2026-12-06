@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { BigButton, Panel } from "@/components/session/ui";
 import { HOME_COPY } from "@/lib/homeAttention";
+import StatusEyebrow, { statusPanelClass } from "@/components/attention/StatusEyebrow";
 
 // The ONE primary status card on Home. It only describes the situation and offers a button that opens the Session
 // page (where every real action lives); it never starts, changes or ends a session itself.
@@ -20,8 +21,10 @@ export default function AttentionCard({ item, onNavigate, onRetry }) {
     // would be read out every time someone moves through the page's regions.
     <PanelAny
       data-attention-kind={item.kind}
-      className={cn("space-y-3", item.tone === "action" && "border-foreground")}
+      data-attention-status={item.status}
+      className={cn("space-y-3", statusPanelClass(item.status))}
     >
+      <StatusEyebrow status={item.status} label={item.statusLabel} />
       <p className="break-words text-2xl font-semibold">
         {item.headline}
       </p>
