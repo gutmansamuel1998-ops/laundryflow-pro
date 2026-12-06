@@ -143,3 +143,66 @@ test("the app's own components still take every colour from the theme (no hard-c
     assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(\d/, f);
   }
 });
+
+// ─── Status colours (Home status card): needs / running / done / notice ─────────────────────────────────────────
+// Each state has a pale tint (-bg), an edge (-edge) and a strong text/icon colour (-strong). The card's words (foreground
+// and muted text) sit on the tint, the small icon and label use the strong colour, and the edge is a shape.
+const STATUSES = ["needs", "running", "done", "notice"];
+
+for (const [name, t] of Object.entries(THEMES)) {
+  test(`${name}: every status colour is defined`, () => {
+    for (const s of STATUSES) for (const part of ["bg", "edge", "strong"]) assert.ok(t[`status-${s}-${part}`], `--status-${s}-${part}`);
+  });
+
+  test(`${name}: text, labels and icons on every status tint reach 7:1, and the edge reaches 3:1`, () => {
+    const bad = [];
+    for (const s of STATUSES) {
+      const bg = toRgb(t[`status-${s}-bg`]);
+      for (const [label, fg] of [["foreground", t.foreground], ["muted-foreground", t["muted-foreground"]], ["strong", t[`status-${s}-strong`]]]) {
+        const r = ratioRgb(toRgb(fg), bg);
+        if (r < 7) bad.push(`${s}: ${label} on tint ${r.toFixed(2)} < 7`);
+      }
+      for (const under of ["background", "card"]) {
+        const r = ratioRgb(toRgb(t[`status-${s}-edge`]), toRgb(t[under]));
+        if (r < 3) bad.push(`${s}: edge on ${under} ${r.toFixed(2)} < 3`);
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+}
+
+test("the four status colours are visibly different from each other (so colour helps, alongside the icon and word)", () => {
+  const t = THEMES.light;
+  const hues = STATUSES.map((s) => t[`status-${s}-edge`][0]);
+  for (let i = 0; i < hues.length; i++) {
+    for (let j = i + 1; j < hues.length; j++) {
+      const d = Math.min(Math.abs(hues[i] - hues[j]), 360 - Math.abs(hues[i] - hues[j]));
+      assert.ok(d >= 15, `${STATUSES[i]} and ${STATUSES[j]} edges are only ${d} degrees apart`);
+    }
+  }
+});
+
+test("the error-like state is amber, never red, so it does not read as blame", () => {
+  const [h] = THEMES.light["status-notice-edge"];
+  assert.ok(h >= 20 && h <= 50, `notice hue ${h}`);
+});
+
+test("in the High contrast setting every status is white with a black edge and black text (icon and word carry the state)", () => {
+  const t = THEMES["high contrast"];
+  for (const s of STATUSES) {
+    assert.deepEqual(t[`status-${s}-bg`], [0, 0, 100]);
+    assert.deepEqual(t[`status-${s}-edge`], [0, 0, 0]);
+    assert.deepEqual(t[`status-${s}-strong`], [0, 0, 0]);
+  }
+});
+
+test("Tailwind knows every status colour, so the classes used by the card are built", () => {
+  const cfg = readFileSync(new URL("../../tailwind.config.js", import.meta.url), "utf8");
+  for (const s of STATUSES) {
+    assert.match(cfg, new RegExp(`'status-${s}': \\{ DEFAULT: 'hsl\\(var\\(--status-${s}-bg\\)\\)', edge: 'hsl\\(var\\(--status-${s}-edge\\)\\)', strong: 'hsl\\(var\\(--status-${s}-strong\\)\\)' \\}`));
+  }
+  const eyebrow = readFileSync(new URL("../components/attention/StatusEyebrow.jsx", import.meta.url), "utf8");
+  for (const s of STATUSES) {
+    for (const cls of [`border-status-${s}-edge`, `bg-status-${s}`, `text-status-${s}-strong`]) assert.ok(eyebrow.includes(cls), cls);
+  }
+});

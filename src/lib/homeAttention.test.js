@@ -11,6 +11,7 @@ import {
   HOME_ATTENTION_KINDS,
   HOME_ATTENTION_PRIORITY,
   HOME_COPY,
+  STATUS_BY_KIND,
   WAITING_AFTER_MS,
   anyCompletedToday,
   approxRemaining,
@@ -477,4 +478,46 @@ test("approxRemaining and nextDayLine", () => {
   assert.equal(nextDayLine(null), "");
   assert.equal(nextDayLine({ kind: "today" }), "");
   assert.equal(nextDayLine({ kind: "skipped_today", nextText: "Next laundry day: Monday at 9:00 AM." }), "Next laundry day: Monday at 9:00 AM.");
+});
+
+// ─── Status colour and word for each kind ──────────────────────────────────────────────────────────────────
+
+test("every kind has a status colour and a short word (colour is never the only signal), except loading", () => {
+  const expected = {
+    loading: ["none", ""],
+    unknown: ["notice", "Heads up"],
+    needs_action: ["needs", "Next step"],
+    timer_running: ["running", "In progress"],
+    laundry_day: ["needs", "Today"],
+    completed_today: ["done", "All set"],
+    all_clear: ["done", "All set"],
+  };
+  assert.deepEqual(Object.keys(STATUS_BY_KIND), HOME_ATTENTION_KINDS);
+  for (const [kind, [status, label]] of Object.entries(expected)) {
+    assert.equal(STATUS_BY_KIND[kind].status, status, kind);
+    assert.equal(STATUS_BY_KIND[kind].label, label, kind);
+  }
+});
+
+test("built items carry the status and word for their kind", () => {
+  const now = at(CHI, "2026-11-22", "10:00");
+  const cases = [
+    [build({ session: { isLoading: true, known: false, load: null } }), "loading"],
+    [build({ session: { isLoading: false, known: false, load: null } }), "unknown"],
+    [build({ session: known(washing(now - 40 * MIN, 30)) }), "needs_action"],
+    [build({ session: known(washing(now - 10 * MIN, 30)) }), "timer_running"],
+    [build({ dayCard: card(SUNDAY_PLAN, now) }), "laundry_day"],
+    [build({ completedToday: true }), "completed_today"],
+    [build(), "all_clear"],
+  ];
+  for (const [r, kind] of cases) {
+    assert.equal(r.kind, kind);
+    assert.equal(r.status, STATUS_BY_KIND[kind].status, kind);
+    assert.equal(r.statusLabel, STATUS_BY_KIND[kind].label, kind);
+    if (r.status !== "none") assert.ok(r.statusLabel.length > 0, `${kind} has a word`);
+  }
+});
+
+test("the status words are plain and unhurried (no guilt or urgency)", () => {
+  for (const w of Object.values(STATUS_BY_KIND).map((x) => x.label)) assert.doesNotMatch(w, /\b(late|overdue|urgent|warning|error|failed|missed|now)\b/i, w);
 });

@@ -149,3 +149,18 @@ test("Bubbles are not on Home and the Home files do not import them", () => {
     assert.doesNotMatch(src, /Bubbles/i, name);
   }
 });
+
+// ─── Status colours ─────────────────────────────────────────────────────────────────────────────────────
+
+test("the status eyebrow takes colours only from the theme, never moves, and hides its icon from screen readers", () => {
+  const eyebrow = strip(read("../components/attention/StatusEyebrow.jsx"));
+  assert.doesNotMatch(eyebrow, /\b(?:bg|text|border)-(?:red|blue|green|yellow|amber|orange|teal|emerald|sky|slate|gray)-\d{2,3}\b|#[0-9a-fA-F]{3,8}\b|animate|pulse|transition/);
+  assert.match(eyebrow, /aria-hidden="true"/);
+  assert.match(eyebrow, /if \(!Icon \|\| !label\) return null;/);
+});
+
+test("the laundry-days card stays free of session and notification code: Home hands it the status word", () => {
+  const day = strip(read("../components/laundryDays/LaundryDayCard.jsx"));
+  assert.doesNotMatch(day, /homeAttention|laundrySession|airDry/);
+  assert.match(home, /statusLabel=\{attention\.statusLabel\}/);
+});

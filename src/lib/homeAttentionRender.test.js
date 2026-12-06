@@ -229,3 +229,40 @@ t("the loading card has no buttons at all", () => {
   const html = mod.renderCard(quiet({ session: { isLoading: true, known: false, load: null } }));
   assert.equal(count(html, /<button/g), 0);
 });
+
+// ─── Status colour, icon and word ──────────────────────────────────────────────────────────────────────
+
+const classOf = (html) => (/<section[^>]*class="([^"]*)"/.exec(html) || [])[1] || "";
+
+t("each state is coloured, labelled with a word, and has a hidden decorative icon", () => {
+  const expected = [
+    [quiet(), "done", "All set"],
+    [quiet({ completedToday: true }), "done", "All set"],
+    [quiet({ session: { isLoading: false, known: false, load: null } }), "notice", "Heads up"],
+    [quiet({ session: { isLoading: false, known: true, load: { id: "x", status: "active", current_state: "washing", stage_start_time: new Date(Date.now() - 40 * MIN).toISOString(), wash_timer_minutes: 30 } }, nowMs: Date.now() }), "needs", "Next step"],
+    [quiet({ session: { isLoading: false, known: true, load: { id: "x", status: "active", current_state: "washing", stage_start_time: new Date(Date.now() - 10 * MIN).toISOString(), wash_timer_minutes: 30 } }, nowMs: Date.now() }), "running", "In progress"],
+  ];
+  for (const [item, status, word] of expected) {
+    const html = mod.renderCard(item);
+    assert.match(html, new RegExp(`data-attention-status="${status}"`), item.kind);
+    assert.match(text(html), new RegExp(word), item.kind);
+    assert.match(html, /<svg[^>]*aria-hidden="true"/, `${item.kind}: the icon is decorative`);
+    const cls = classOf(html);
+    assert.match(cls, new RegExp(`bg-status-${status}\\b`), item.kind);
+    assert.match(cls, new RegExp(`border-status-${status}-edge`), item.kind);
+    assert.doesNotMatch(cls, /\bbg-card\b|\bborder-border\b/, `${item.kind}: the plain card colours are replaced, not stacked`);
+  }
+});
+
+t("loading stays a plain card: no status colour, no icon, no word", () => {
+  const html = mod.renderCard(quiet({ session: { isLoading: true, known: false, load: null } }));
+  assert.match(html, /data-attention-status="none"/);
+  assert.doesNotMatch(html, /<svg/);
+  assert.match(classOf(html), /\bbg-card\b/);
+});
+
+t("the Home page shows the status colour for an active session, and the state word is read as text", () => {
+  const html = mod.renderHome({ session: washing(40, 30) });
+  assert.match(html, /data-attention-status="needs"/);
+  assert.match(text(html), /Next step/);
+});
