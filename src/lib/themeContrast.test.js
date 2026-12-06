@@ -173,11 +173,15 @@ for (const [name, t] of Object.entries(THEMES)) {
 
 test("the four status colours are visibly different from each other (so colour helps, alongside the icon and word)", () => {
   const t = THEMES.light;
-  const hues = STATUSES.map((s) => t[`status-${s}-edge`][0]);
-  for (let i = 0; i < hues.length; i++) {
-    for (let j = i + 1; j < hues.length; j++) {
-      const d = Math.min(Math.abs(hues[i] - hues[j]), 360 - Math.abs(hues[i] - hues[j]));
-      assert.ok(d >= 15, `${STATUSES[i]} and ${STATUSES[j]} edges are only ${d} degrees apart`);
+  // Different enough in hue, or in how vivid (saturation) or how dark (lightness) they are. The calm "running" blue-grey
+  // is close in hue to the "needs" teal on purpose, and differs in how vivid and how light it is.
+  const edges = STATUSES.map((s) => t[`status-${s}-edge`]);
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const [h1, s1, l1] = edges[i];
+      const [h2, s2, l2] = edges[j];
+      const hue = Math.min(Math.abs(h1 - h2), 360 - Math.abs(h1 - h2));
+      assert.ok(hue >= 15 || Math.abs(s1 - s2) >= 30 || Math.abs(l1 - l2) >= 15, `${STATUSES[i]} and ${STATUSES[j]} edges are too alike`);
     }
   }
 });
