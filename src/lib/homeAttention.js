@@ -68,6 +68,26 @@ export const HOME_COPY = {
   resume: "Resume laundry",
   retry: "Try again",
   openSession: "Open laundry session",
+  // Short words that go with each status colour, so colour is never the only signal. Plain and unhurried.
+  statusNeeds: "Next step",
+  statusToday: "Today",
+  statusRunning: "In progress",
+  statusDone: "All set",
+  statusNotice: "Heads up",
+};
+
+/**
+ * Which status colour (see the --status-* theme colours) and which word each kind of item gets.
+ * "none" = no colour (the plain card), used while loading.
+ */
+export const STATUS_BY_KIND = {
+  loading: { status: "none", label: "" },
+  unknown: { status: "notice", label: HOME_COPY.statusNotice },
+  needs_action: { status: "needs", label: HOME_COPY.statusNeeds },
+  timer_running: { status: "running", label: HOME_COPY.statusRunning },
+  laundry_day: { status: "needs", label: HOME_COPY.statusToday },
+  completed_today: { status: "done", label: HOME_COPY.statusDone },
+  all_clear: { status: "done", label: HOME_COPY.statusDone },
 };
 
 /** A step that has been waiting this long is described as "waiting for you" instead of by its timer. */
@@ -142,6 +162,8 @@ function item(kind, fields) {
   return {
     kind,
     priority: HOME_ATTENTION_PRIORITY[kind],
+    status: STATUS_BY_KIND[kind].status,
+    statusLabel: STATUS_BY_KIND[kind].label,
     tone: "neutral",
     headline: "",
     detail: "",
