@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import Disclosure from "@/components/session/Disclosure";
 import { BigButton, Panel } from "@/components/session/ui";
 import LaundryDayActions from "@/components/laundryDays/LaundryDayActions";
+import StatusEyebrow, { statusPanelClass } from "@/components/attention/StatusEyebrow";
+import { HOME_COPY } from "@/lib/homeAttention";
+import { cn } from "@/lib/utils";
 import { useLaundryRoutine } from "@/hooks/useLaundryRoutine";
 import { LAUNDRY_DAYS_COPY as COPY, actionNote, homeCardModel, shouldShowDayCard } from "@/lib/laundryRoutineView";
 
@@ -41,6 +44,8 @@ export default function LaundryDayCard({ sessionActive = false, headline = "", o
   }, [days.routine]);
 
   if (!visible || !model) return null;
+  // Only today's laundry day, shown as THE attention item, gets the status colour (the "next day" card stays plain).
+  const asAttention = !!onStart && model.kind === "today";
 
   // Runs one of the person's own actions and shows the answer in the polite status line.
   const act = (kind, fn) => {
@@ -52,7 +57,8 @@ export default function LaundryDayCard({ sessionActive = false, headline = "", o
 
   return (
     <div ref={rootRef}>
-    <PanelAny aria-labelledby="laundry-day-heading" className="space-y-4">
+    <PanelAny aria-labelledby="laundry-day-heading" className={cn("space-y-4", asAttention && statusPanelClass("needs"))}>
+      {asAttention && <StatusEyebrow status="needs" label={HOME_COPY.statusToday} />}
       <div className="space-y-1">
         <Heading id="laundry-day-heading" ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
           {COPY.cardHeading}
