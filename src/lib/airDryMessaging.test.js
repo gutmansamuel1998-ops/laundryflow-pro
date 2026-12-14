@@ -72,6 +72,11 @@ test("the session keeps the same buttons and actions, with no new step", () => {
   assert.doesNotMatch(session, /autoComplete|markDryAutomatically/);
 });
 
+test("Bubbles reads air-drying from the same saved record as the step guidance", () => {
+  assert.match(session, /const airDrying = isAirDry\(load\)/);
+  assert.match(session, /bubblesLine\(phase, timer, \{ airDry: phase === "dryer_setup" \? airDry : airDrying \}\)/);
+});
+
 test("the timer is labeled as a check-in when air-drying", () => {
   assert.match(timer, /airDry \? "Check-in timer" : "Dry timer"/);
   assert.match(timer, /Check whether your clothes are dry before you move on/);

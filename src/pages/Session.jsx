@@ -117,7 +117,6 @@ export default function Session() {
 
   const phase = getPhase(load, now);
   const timer = getTimer(load, now);
-  const line = bubblesLine(phase, timer);
   const care = careViewForPhase(phase); // optional, collapsed guidance for this stage (none at Put Away)
 
   const [justCompleted, setJustCompleted] = useState(false);
@@ -130,6 +129,8 @@ export default function Session() {
   // another device. In the dryer-setup step nothing is saved yet, so the toggle decides.
   const airDrying = isAirDry(load);
   const info = phaseInfo(phase, { airDry: phase === "dryer_setup" ? airDry : airDrying });
+  // Bubbles reads the same saved record as the step guidance above, so the two never disagree.
+  const line = bubblesLine(phase, timer, { airDry: phase === "dryer_setup" ? airDry : airDrying });
 
   // Move keyboard / screen-reader focus to the new step heading, but only after the user's own tap
   // (never when a timer merely runs out, which could interrupt what they are doing).

@@ -188,21 +188,37 @@ export function nudgeLine(stage, k, { airDry = false } = {}) {
 }
 
 // What Bubbles says right now, derived purely from the phase and timer.
-export function bubblesLine(phase, timer) {
+// `airDry` changes wording only: the same phases, the same timer, the same triggers. An air-dry
+// check-in time is an estimate, so while air-drying Bubbles never counts down, never says clothes are
+// almost ready, and never claims dryness. Machine drying keeps its lines exactly as they were.
+export function bubblesLine(phase, timer, { airDry = false } = {}) {
   const left = timer ? timer.remainingMs : Infinity;
   switch (phase) {
-    case "wash_running":
-    case "dry_running": {
-      const next = phase === "wash_running" ? "move your clothes" : "put your clothes away";
+    case "wash_running": {
       if (left <= MINUTE) {
-        return { headline: "Let's finish this round!", detail: `Almost there. Get ready to ${next}.` };
+        return { headline: "Let's finish this round!", detail: "Almost there. Get ready to move your clothes." };
       }
       if (left <= 5 * MINUTE) {
-        return { headline: "Your laundry is almost ready!", detail: `About five minutes left. A good moment to head over and ${next}.` };
+        return { headline: "Your laundry is almost ready!", detail: "About five minutes left. A good moment to head over and move your clothes." };
       }
-      return phase === "wash_running"
-        ? { headline: "Your wash is running.", detail: "Take a break, or play a game if you like. Playing is totally optional." }
-        : { headline: "Your clothes are drying.", detail: "Take a break, or play a game if you like. Playing is totally optional." };
+      return { headline: "Your wash is running.", detail: "Take a break, or play a game if you like. Playing is totally optional." };
+    }
+    case "dry_running": {
+      if (airDry) {
+        // No countdown: elapsed time says nothing about the fabric. The one time-based line only says
+        // the check-in is near, and it always asks the person to look rather than assuming.
+        if (left <= 5 * MINUTE) {
+          return { headline: "Your clothes are air-drying.", detail: "Your air-dry check-in is coming up. No rush — check them when you're ready." };
+        }
+        return { headline: "Your clothes are air-drying.", detail: "You can check them when you're ready. Playing a game is totally optional." };
+      }
+      if (left <= MINUTE) {
+        return { headline: "Let's finish this round!", detail: "Almost there. Get ready to put your clothes away." };
+      }
+      if (left <= 5 * MINUTE) {
+        return { headline: "Your laundry is almost ready!", detail: "About five minutes left. A good moment to head over and put your clothes away." };
+      }
+      return { headline: "Your clothes are drying.", detail: "Take a break, or play a game if you like. Playing is totally optional." };
     }
     case "wash_elapsed":
       return {
@@ -210,13 +226,23 @@ export function bubblesLine(phase, timer) {
         detail: "Your timer is up. Check that the washer has stopped, move your clothes to the dryer, then tap the button below.",
       };
     case "dryer_setup":
+      if (airDry) {
+        return { headline: "Nice work! Let's get them drying.", detail: "Hang or lay out your clothes to air-dry, then start the check-in timer here." };
+      }
       return { headline: "Nice work! Let's start drying.", detail: "Set the dryer, start it, then start the timer here." };
     case "dry_elapsed":
-    case "put_away":
+    case "put_away": {
+      if (airDry) {
+        // dry_elapsed: the check-in time arrived, nothing more. put_away: the person said it's dry.
+        return phase === "dry_elapsed"
+          ? { headline: "Time to check your clothes!", detail: "Still damp? Give them more time. The check-in time is only an estimate." }
+          : { headline: "Great! You're ready for the put-away step.", detail: "Put your clothes away whenever you're ready. Nicely done." };
+      }
       return {
         headline: "Time to put your clothes away!",
         detail: "Check the dryer, take your clothes out, and put them away. One small step at a time.",
       };
+    }
     case "done":
       return { headline: "You did it! Laundry complete!", detail: "Every step counted. Nicely done." };
     default:

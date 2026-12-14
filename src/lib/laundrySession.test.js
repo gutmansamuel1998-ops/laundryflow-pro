@@ -309,6 +309,104 @@ test("Bubbles lines match the spec examples", () => {
   assert.equal(L.bubblesLine("done", null).headline, "You did it! Laundry complete!");
 });
 
+// ─── Bubbles air-dry guidance (Phase 2A.1) ───────────────────────────────────
+
+const airLoad = (minutes = 120) => ({
+  id: "load1",
+  status: "active",
+  current_state: "drying",
+  dry_guidance: "hang_dry",
+  dry_timer_minutes: minutes,
+  stage_start_time: new Date(T0).toISOString(),
+});
+const machineLoad = (minutes = 120) => ({ ...airLoad(minutes), dry_guidance: "tumble_low" });
+
+// Exactly what the Session screen does: phase and timer from the saved record, air-dry read from it.
+const bubblesFor = (load, at) =>
+  L.bubblesLine(L.getPhase(load, at), L.getTimer(load, at), { airDry: L.isAirDry(load) });
+
+test("Bubbles recognises air-drying from the saved Load alone", () => {
+  const at = T0 + min(30);
+  assert.equal(L.isAirDry(airLoad()), true);
+  assert.equal(bubblesFor(airLoad(), at).headline, "Your clothes are air-drying.");
+  // Identical timings with machine guidance keep the machine line.
+  assert.equal(bubblesFor(machineLoad(), at).headline, "Your clothes are drying.");
+});
+
+test("air-dry Bubbles lines never mention a machine dryer", () => {
+  const lines = [
+    ...[0, 1, 5, 30, 60, 110, 115, 119, 120, 200].map((n) => bubblesFor(airLoad(), T0 + min(n))),
+    L.bubblesLine("dryer_setup", null, { airDry: true }),
+    L.bubblesLine("dry_elapsed", null, { airDry: true }),
+    L.bubblesLine("put_away", null, { airDry: true }),
+  ];
+  for (const line of lines) {
+    assert.doesNotMatch(`${line.headline} ${line.detail}`, /dryer|tumble|machine/i);
+  }
+});
+
+test("air-drying does not count down or say the clothes are almost ready", () => {
+  const mid = bubblesFor(airLoad(), T0 + min(30));
+  const fiveLeft = bubblesFor(airLoad(), T0 + min(115));
+  const oneLeft = bubblesFor(airLoad(), T0 + min(119) + 30000);
+  // No tiered countdown copy at all, right up to the check-in.
+  for (const line of [fiveLeft, oneLeft]) {
+    assert.doesNotMatch(`${line.headline} ${line.detail}`, /almost|finish/i);
+    assert.equal(line.headline, mid.headline);
+  }
+  // The one time-based line names the check-in, never the fabric.
+  assert.match(fiveLeft.detail, /check-in is coming up/i);
+  assert.doesNotMatch(oneLeft.detail, /ready to put|dry already/i);
+});
+
+test("the air-dry check-in never claims the clothes are dry", () => {
+  const at = T0 + min(120);
+  assert.equal(L.getPhase(airLoad(), at), "dry_elapsed");
+  const due = bubblesFor(airLoad(), at);
+  assert.equal(due.headline, "Time to check your clothes!");
+  assert.match(due.detail, /still damp\?/i);
+  assert.match(due.detail, /only an estimate/i);
+  assert.doesNotMatch(`${due.headline} ${due.detail}`, /are dry|is dry|dry already|ready to put/i);
+});
+
+test("the put-away line follows the person's own confirmation", () => {
+  const line = L.bubblesLine("put_away", null, { airDry: true });
+  assert.equal(line.headline, "Great! You're ready for the put-away step.");
+  assert.doesNotMatch(`${line.headline} ${line.detail}`, /dryer|are dry|detected/i);
+});
+
+test("machine-drying Bubbles lines are unchanged", () => {
+  const load = machineLoad(45);
+  const at = (n) => bubblesFor(load, T0 + n);
+  assert.equal(at(min(10)).headline, "Your clothes are drying.");
+  assert.equal(at(min(40)).headline, "Your laundry is almost ready!");
+  assert.equal(at(min(40)).detail, "About five minutes left. A good moment to head over and put your clothes away.");
+  assert.equal(at(min(44) + 30000).headline, "Let's finish this round!");
+  assert.equal(L.bubblesLine("dryer_setup", null, { airDry: false }).detail, "Set the dryer, start it, then start the timer here.");
+  assert.equal(L.bubblesLine("dry_elapsed", null).detail, "Check the dryer, take your clothes out, and put them away. One small step at a time.");
+  assert.equal(L.bubblesLine("put_away", null).headline, "Time to put your clothes away!");
+});
+
+test("completing or cancelling leaves no stale air-dry guidance", () => {
+  const load = airLoad();
+  const done = { ...load, ...L.completeUpdate(load, T0 + min(130)) };
+  const cancelled = { ...load, ...L.cancelUpdate(load, T0 + min(130)) };
+  // Nothing active is left, so Bubbles is back to its neutral greeting, not the air-dry lines.
+  assert.equal(L.pickCurrentLoad([done]), null);
+  assert.equal(L.pickCurrentLoad([cancelled]), null);
+  const neutral = L.bubblesLine(L.getPhase(null, T0), null, { airDry: false });
+  assert.doesNotMatch(`${neutral.headline} ${neutral.detail}`, /air-dry|air-drying|check-in/i);
+});
+
+test("air-dry wording changes no timer and no reminder event", () => {
+  const air = airLoad(120);
+  const machine = machineLoad(120);
+  const at = T0 + min(115);
+  assert.deepEqual(L.getTimer(air, at), L.getTimer(machine, at));
+  // The check-in fires at the same moment and under the same id as the machine dry-complete event.
+  assert.equal(run(air, T0 + min(120), "standard").notify.id, run(machine, T0 + min(120), "standard").notify.id);
+});
+
 test("formatting helpers", () => {
   assert.equal(L.formatClock(min(35)), "35:00");
   assert.equal(L.formatClock(min(90) + 5000), "1:30:05");
