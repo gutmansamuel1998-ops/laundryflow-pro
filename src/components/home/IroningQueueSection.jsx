@@ -1,7 +1,9 @@
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
+import { useIroningQueue, IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
+import { ironingDonePatch } from "@/lib/ironingQueue";
 
 const CATEGORY_EMOJI = {
   tops: "👕", bottoms: "👖", outerwear: "🧥", underwear: "🩲",
@@ -11,17 +13,14 @@ const CATEGORY_EMOJI = {
 export default function IroningQueueSection() {
   const qc = useQueryClient();
 
-  const { data: items = [] } = useQuery({
-    queryKey: ["ironing-queue"],
-    queryFn: () => base44.entities.ClothingItem.filter({ requires_ironing: true }, "-updated_date"),
-  });
+  // Same shared rule and the same cache entry as the V1 Home card and the Ironing Queue page.
+  const { queue: items } = useIroningQueue();
 
+  // Same completion write as the Ironing Queue page: clears the task and keeps the care
+  // characteristic, so a garment never loses its care information here.
   const doneMutation = useMutation({
-    mutationFn: (item) => base44.entities.ClothingItem.update(item.id, {
-      requires_ironing: false,
-      last_ironed: new Date().toISOString().split("T")[0],
-    }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["ironing-queue"] }),
+    mutationFn: (item) => base44.entities.ClothingItem.update(item.id, ironingDonePatch()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: IRONING_QUEUE_KEY }),
   });
 
   return (

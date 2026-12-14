@@ -10,6 +10,7 @@ import { getPhase, getTimer, isTimedPhase } from "@/lib/laundrySession";
 import { getAttention } from "@/lib/homeAttention";
 import AttentionCard from "@/components/home/AttentionCard";
 import CalendarCard from "@/components/home/CalendarCard";
+import IroningQueueCard from "@/components/home/IroningQueueCard";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
 
@@ -50,6 +51,7 @@ export default function Home() {
             queryClient.invalidateQueries({ queryKey: ["v1-laundry-days"] }),
             queryClient.invalidateQueries({ queryKey: ["v1-completed-today"] }),
             queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] }),
+            queryClient.invalidateQueries({ queryKey: ["ironing-queue-items"] }),
           ])
         }
       />
@@ -66,6 +68,8 @@ export default function Home() {
         </section>
 
         <CalendarCard summary={calendarSummary} />
+
+        <IroningQueueCard />
 
         <CarePanel view="all" label="Laundry Care Guide" />
       </div>

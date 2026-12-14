@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, BookOpen, Timer, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
 import { useIroningTimer } from "@/hooks/useIroningTimer";
+import { useIroningQueue, IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
+import { ironingDonePatch } from "@/lib/ironingQueue";
 import IroningTimerModal from "@/components/ironing/IroningTimerModal";
 import IroningItemCard from "@/components/ironing/IroningItemCard";
 
@@ -20,25 +21,15 @@ export default function IroningQueue() {
     if (timerState && !timerState.isComplete) setShowTimer(true);
   }, []);
 
-  // Pull ClothingItems that need ironing
-  const { data: allItems = [], isLoading } = useQuery({
-    queryKey: ["ironing-queue-items"],
-    queryFn: () => base44.entities.ClothingItem.list(),
-  });
+  // The active queue: only garments with an outstanding ironing task, from the shared rule.
+  const { queue: ironingItems, isLoading, isError, refetch } = useIroningQueue();
 
-  const ironingItems = allItems.filter(
-    (item) => item.needs_ironing_now || item.requires_ironing
-  );
-
-  // Mark item done: clear flags, set last_ironed
+  // Mark item done: clear the outstanding task and record the date. requires_ironing is left
+  // alone, so the garment keeps its care characteristic and does not return to the queue.
   const doneMutation = useMutation({
-    mutationFn: (item) =>
-      base44.entities.ClothingItem.update(item.id, {
-        needs_ironing_now: false,
-        last_ironed: format(new Date(), "yyyy-MM-dd"),
-      }),
+    mutationFn: (item) => base44.entities.ClothingItem.update(item.id, ironingDonePatch()),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["ironing-queue-items"] });
+      qc.invalidateQueries({ queryKey: IRONING_QUEUE_KEY });
       // Stay on same index (list shrinks, so it naturally shows next item)
     },
   });
@@ -75,7 +66,7 @@ export default function IroningQueue() {
         {doneMutation.isSuccess && "Item marked as ironed."}
         {ironingItems.length > 0 && !doneMutation.isSuccess
           ? `Item ${focusIndex + 1} of ${ironingItems.length}: ${currentItem?.name ?? ""}.`
-          : ironingItems.length === 0 && !isLoading ? "All items ironed. Nothing left in the queue." : ""}
+          : ironingItems.length === 0 && !isLoading && !isError ? "Nothing is waiting to be ironed." : ""}
       </div>
       {/* Timer modal */}
       {showTimer && timerState && (
@@ -102,9 +93,11 @@ export default function IroningQueue() {
           <div>
             <h1 className="text-lg font-semibold leading-tight">Ironing Queue</h1>
             <p className="text-xs text-muted-foreground">
-              {ironingItems.length > 0
-                ? `${ironingItems.length} item${ironingItems.length !== 1 ? "s" : ""} to iron`
-                : "All done!"}
+              {isError
+                ? "Couldn't load your queue"
+                : ironingItems.length > 0
+                  ? `${ironingItems.length} item${ironingItems.length !== 1 ? "s" : ""} to iron`
+                  : "Nothing to iron right now"}
             </p>
           </div>
         </div>
@@ -133,17 +126,27 @@ export default function IroningQueue() {
           </button>
         )}
 
-        {isLoading ? (
+        {isError ? (
+          <div className="text-center py-20 space-y-3">
+            <p className="text-xl font-semibold text-foreground">We couldn&apos;t load your ironing queue</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Your garments are safe — the list just didn&apos;t come through. Try again in a moment.
+            </p>
+            <Button variant="outline" className="rounded-2xl mt-2 min-h-[44px]" onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : isLoading ? (
           <div className="text-center py-20 text-muted-foreground text-sm">Loading your closet…</div>
         ) : ironingItems.length === 0 ? (
           <div className="text-center py-20 space-y-3">
-            <p className="text-5xl">✨</p>
-            <p className="text-xl font-semibold text-foreground">Nothing to iron!</p>
+            <p className="text-5xl" aria-hidden="true">✨</p>
+            <p className="text-xl font-semibold text-foreground">Nothing to iron right now</p>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Items flagged as "needs ironing" or "requires ironing" in your Digital Closet will appear here.
+              Garments with an outstanding ironing task appear here. Nothing needs ironing at the moment.
             </p>
             <Link to="/DigitalCloset">
-              <Button variant="outline" className="rounded-2xl mt-2">Open Digital Closet</Button>
+              <Button variant="outline" className="rounded-2xl mt-2 min-h-[44px]">Open Digital Closet</Button>
             </Link>
           </div>
         ) : (

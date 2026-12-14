@@ -1,10 +1,9 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Plus, Shirt, ChevronRight, CheckCircle2, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, parseISO } from "date-fns";
+import { useIroningQueue } from "@/hooks/useIroningQueue";
 
 const categoryEmoji = {
   tops: "👕", bottoms: "👖", outerwear: "🧥", underwear: "🩲",
@@ -28,12 +27,9 @@ function encouragingMessage(count) {
 export default function IroningDashboard() {
   const navigate = useNavigate();
 
-  const { data: allItems = [], isLoading } = useQuery({
-    queryKey: ["ironing-dashboard-items"],
-    queryFn: () => base44.entities.ClothingItem.list(),
-  });
-
-  const needsIroning = allItems.filter((i) => i.needs_ironing_now || i.requires_ironing);
+  // Same shared rule and the same cache entry as the Ironing Queue page and the Home card, so
+  // all three counts agree.
+  const { all: allItems, queue: needsIroning, isLoading } = useIroningQueue();
   const recentlyIroned = allItems
     .filter((i) => i.last_ironed)
     .sort((a, b) => (a.last_ironed < b.last_ironed ? 1 : -1))
