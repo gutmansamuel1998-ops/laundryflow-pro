@@ -200,6 +200,104 @@ test("extending re-arms done/one-minute/nudges", () => {
   assert.deepEqual(L.rearmFired(["five_min", "done"], 10 * L.MINUTE), []);
 });
 
+// ─── Air-drying: a check-in, never a machine finishing ────────────────────────
+
+const airDryLoad = (minutes = 120) =>
+  withId({ ...L.newLoadPayload(30, T0), ...L.startDryUpdate({}, minutes, true, T0) });
+
+test("air-drying is recognised from the saved record alone", () => {
+  assert.equal(L.isAirDry(airDryLoad()), true);
+  assert.equal(L.wasAirDried(airDryLoad()), true);
+  // A machine-dry load is never mistaken for air-drying, in either direction.
+  const machine = withId({ ...L.newLoadPayload(30, T0), ...L.startDryUpdate({}, 40, false, T0) });
+  assert.equal(L.isAirDry(machine), false);
+  assert.equal(L.wasAirDried(machine), false);
+  // Washing and completed loads are not air-drying even with the guidance left on the record.
+  assert.equal(L.isAirDry(withId(L.newLoadPayload(30, T0))), false);
+  assert.equal(L.isAirDry(null), false);
+});
+
+test("air-drying never gets machine-dryer countdown warnings", () => {
+  const load = airDryLoad();
+  assert.equal(run(load, T0 + min(115), "standard").notify, null);
+  assert.equal(run(load, T0 + min(119), "persistent").notify, null);
+});
+
+test("the air-dry check-in asks the user to look, and never claims the clothes are dry", () => {
+  const load = airDryLoad();
+  const due = run(load, T0 + min(120), "standard");
+  assert.equal(due.notify.id, "done");
+  assert.equal(due.notify.title, "Air-dry check-in");
+  assert.match(due.notify.body, /check your clothes/i);
+  assert.match(due.notify.body, /damp/i);
+  assert.doesNotMatch(`${due.notify.title} ${due.notify.body}`, /dryer|fold|is done/i);
+});
+
+test("air-dry follow-ups never claim the clothes are ready to put away", () => {
+  const load = airDryLoad();
+  const n1 = run(load, T0 + min(130), "standard", ["done"]);
+  assert.equal(n1.notify.id, "nudge_1");
+  assert.match(n1.notify.body, /check/i);
+  assert.doesNotMatch(n1.notify.body, /ready to put away|finished|fold/i);
+});
+
+test("machine-dryer reminders are unchanged", () => {
+  const load = withId({ ...L.newLoadPayload(30, T0), ...L.startDryUpdate({}, 40, false, T0) });
+  const five = run(load, T0 + min(35) + 1000, "standard");
+  assert.equal(five.notify.id, "five_min");
+  assert.equal(five.notify.body, "Your laundry is almost ready!");
+  const done = run(load, T0 + min(40), "standard", ["five_min", "one_min"]);
+  assert.equal(done.notify.body, "Time to put your clothes away!");
+});
+
+test("air-dry reminders respect the reminder level and fire only once", () => {
+  const load = airDryLoad();
+  assert.equal(run(load, T0 + min(120), "off").notify, null);
+  assert.equal(run(load, T0 + min(120), "minimal").notify.id, "done");
+  const first = run(load, T0 + min(120), "standard");
+  assert.equal(first.notify.id, "done");
+  assert.equal(run(load, T0 + min(121), "standard", first.markFired).notify, null);
+});
+
+test("an air-dry load with no usable timer produces no reminders", () => {
+  const load = { id: "load1", current_state: "drying", dry_guidance: "hang_dry", dry_timer_minutes: 120 };
+  assert.deepEqual(run(load, T0, "standard"), { notify: null, markFired: [] });
+});
+
+test("a long air-dry check-in still behaves as a check-in after an extension", () => {
+  const load = airDryLoad(720);
+  assert.equal(run(load, T0 + min(719), "standard").notify, null);
+  const extended = { ...load, ...L.extendUpdate(load, 5, T0 + min(720)) };
+  const fired = L.rearmFired(["done"], 5 * L.MINUTE); // what the store does after an extension
+  assert.deepEqual(fired, []);
+  assert.equal(run(extended, T0 + min(720), "standard", fired).notify, null);
+  const later = run(extended, T0 + min(725), "standard", fired);
+  assert.equal(later.notify.id, "done");
+  assert.equal(later.notify.title, "Air-dry check-in");
+});
+
+test("a completed or cancelled air-dry load never reminds again", () => {
+  const load = airDryLoad();
+  const done = { ...load, ...L.completeUpdate(load, T0 + min(120)) };
+  const cancelled = { ...load, ...L.cancelUpdate(load, T0 + min(60)) };
+  assert.equal(run(done, T0 + min(300), "persistent").notify, null);
+  assert.equal(run(cancelled, T0 + min(300), "persistent").notify, null);
+});
+
+test("step wording follows the drying method, and machine wording is untouched", () => {
+  assert.equal(L.phaseInfo("dry_running", { airDry: true }).title, "Air-drying");
+  assert.equal(L.phaseInfo("dry_elapsed", { airDry: true }).title, "Time to check your clothes");
+  assert.match(L.nextAction("dry_running", { airDry: true }), /air-dry until the next check-in/);
+  assert.match(L.nextAction("dry_elapsed", { airDry: true }), /Check whether your clothes are dry/);
+
+  assert.equal(L.phaseInfo("dry_running").title, "Drying");
+  assert.equal(L.phaseInfo("dry_elapsed").title, "Time to put your clothes away");
+  assert.equal(L.nextAction("dry_running"), "Wait for your dryer to finish, then put your clothes away.");
+  assert.equal(L.nextAction("dry_elapsed"), "Check your dryer, take your clothes out, and put them away.");
+  // Steps (and therefore the progress list) never move because of the wording.
+  assert.equal(L.phaseInfo("dry_running", { airDry: true }).step, L.phaseInfo("dry_running").step);
+});
+
 test("Bubbles lines match the spec examples", () => {
   const load = withId(L.newLoadPayload(30, T0));
   const at = (offset) => L.bubblesLine("wash_running", L.getTimer(load, T0 + offset));

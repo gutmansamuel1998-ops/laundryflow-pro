@@ -70,6 +70,29 @@ export const NEXT_ACTION = {
   done: "All done. Nothing left to do.",
 };
 
+// Wording for the drying steps depends on HOW the clothes are drying. `NEXT_ACTION` and
+// `PHASE_INFO` keep the machine-dryer wording for every caller that passes no flag.
+const AIR_DRY_NEXT_ACTION = {
+  dryer_setup: "Hang or lay your clothes flat, then start the check-in timer.",
+  dry_running: "Let your clothes air-dry until the next check-in.",
+  dry_elapsed: "Check whether your clothes are dry. If they are, put them away. If not, add more time.",
+};
+
+const AIR_DRY_PHASE_INFO = {
+  dryer_setup: { step: 2, title: "Start air-drying" },
+  dry_running: { step: 3, title: "Air-drying" },
+  dry_elapsed: { step: 4, title: "Time to check your clothes" },
+};
+
+export function nextAction(phase, { airDry = false } = {}) {
+  return (airDry && AIR_DRY_NEXT_ACTION[phase]) || NEXT_ACTION[phase] || NEXT_ACTION.ready;
+}
+
+export function phaseInfo(phase, { airDry = false } = {}) {
+  const base = PHASE_INFO[phase] || PHASE_INFO.none;
+  return (airDry && AIR_DRY_PHASE_INFO[phase]) || base;
+}
+
 export function getTimer(load, now) {
   if (!load || !load.stage_start_time) return null;
   let minutes;
@@ -118,6 +141,19 @@ export function isTimedPhase(phase) {
   return phase === "wash_running" || phase === "dry_running";
 }
 
+// An air-drying load is the ordinary `drying` state with "hang_dry" guidance: there is no separate
+// record, timer or workflow. This is the single definition used by reminders, Home and the session
+// screen, so every surface agrees on what "air-drying" means.
+export function isAirDry(load) {
+  return !!load && load.current_state === "drying" && load.dry_guidance === "hang_dry";
+}
+
+// True for any load that was air-dried, including after the clothes come off the rack: the guidance
+// is kept on the record, so later steps can avoid machine-dryer wording.
+export function wasAirDried(load) {
+  return !!load && load.dry_guidance === "hang_dry";
+}
+
 export function pickCurrentLoad(loads) {
   if (!Array.isArray(loads)) return null;
   return loads.find((l) => l && l.status === "active") || null;
@@ -138,8 +174,16 @@ const NUDGES = {
   ],
 };
 
-export function nudgeLine(stage, k) {
-  const list = NUDGES[stage] || NUDGES.wash;
+// Follow-ups while air-drying. They never say the clothes are dry or ready, because a check-in time
+// passing proves nothing about the fabric.
+const AIR_DRY_NUDGES = [
+  "Still air-drying? Check your clothes whenever you're ready.",
+  "Gentle reminder: your clothes may still need more time. Check them when you can.",
+  "No rush. Check your clothes when you're ready, and add time if they're damp.",
+];
+
+export function nudgeLine(stage, k, { airDry = false } = {}) {
+  const list = airDry ? AIR_DRY_NUDGES : NUDGES[stage] || NUDGES.wash;
   return list[(Math.max(1, k) - 1) % list.length];
 }
 
@@ -188,6 +232,17 @@ export function firedKey(load) {
 
 function eventCopy(id, load) {
   const stage = load.current_state === "drying" ? "dry" : "wash";
+  // Air-drying: the timer ending is a check-in, not a machine finishing and not proof of dryness.
+  if (isAirDry(load)) {
+    if (id === "done") {
+      return {
+        title: "Air-dry check-in",
+        body: "Check your clothes. If they're still damp, give them more time.",
+      };
+    }
+    const airK = Number(String(id).replace("nudge_", "")) || 1;
+    return { title: "Gentle reminder", body: nudgeLine(stage, airK, { airDry: true }) };
+  }
   if (id === "five_min") return { title: "Almost ready", body: "Your laundry is almost ready!" };
   if (id === "one_min") return { title: "One minute left", body: "Let's finish this round!" };
   if (id === "done") {
@@ -209,7 +264,9 @@ export function getDueEvents({ load, now, level, fired = [] }) {
   if (!timer) return result;
 
   const handled = new Set(fired);
-  const warnings = level === "standard" || level === "persistent";
+  // Air-dry check-ins are long, so a countdown makes no sense: they get the check-in and follow-ups
+  // only. This matches the native planner exactly (see notificationPlan.js).
+  const warnings = (level === "standard" || level === "persistent") && !isAirDry(load);
 
   const early = [];
   if (warnings && timer.durationMs > 5 * MINUTE && timer.remainingMs <= 5 * MINUTE) early.push("five_min");

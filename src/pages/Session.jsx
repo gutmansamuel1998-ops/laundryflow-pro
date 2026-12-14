@@ -8,13 +8,15 @@ import { useNow } from "@/hooks/useNow";
 import { usePrefs, setPrefs, animationsEnabled } from "@/lib/sessionPrefs";
 import {
   DEFAULTS,
-  NEXT_ACTION,
   PHASE_INFO,
   STEPS,
   bubblesLine,
   getPhase,
   getTimer,
+  isAirDry,
   isTimedPhase,
+  nextAction,
+  phaseInfo,
 } from "@/lib/laundrySession";
 import SessionTimer from "@/components/session/SessionTimer";
 import BubblesCard from "@/components/session/BubblesCard";
@@ -115,7 +117,6 @@ export default function Session() {
 
   const phase = getPhase(load, now);
   const timer = getTimer(load, now);
-  const info = PHASE_INFO[phase] || PHASE_INFO.none;
   const line = bubblesLine(phase, timer);
   const care = careViewForPhase(phase); // optional, collapsed guidance for this stage (none at Put Away)
 
@@ -124,6 +125,11 @@ export default function Session() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [dryMinutes, setDryMinutes] = useState(prefs.defaultDryMinutes);
   const [airDry, setAirDry] = useState(false);
+
+  // Air-drying is read from the saved record, so the wording stays right after a refresh or on
+  // another device. In the dryer-setup step nothing is saved yet, so the toggle decides.
+  const airDrying = isAirDry(load);
+  const info = phaseInfo(phase, { airDry: phase === "dryer_setup" ? airDry : airDrying });
 
   // Move keyboard / screen-reader focus to the new step heading, but only after the user's own tap
   // (never when a timer merely runs out, which could interrupt what they are doing).
@@ -206,7 +212,7 @@ export default function Session() {
         </div>
       )}
 
-      <SessionTimer phase={phase} timer={timer} />
+      <SessionTimer phase={phase} timer={timer} airDry={airDrying} />
 
       <BubblesCard headline={line.headline} detail={line.detail} urgent={phase === "wash_elapsed" || phase === "dry_elapsed"} />
 
@@ -232,7 +238,7 @@ export default function Session() {
 
         {phase === "wash_running" && (
           <>
-            <p className="text-base">{NEXT_ACTION.wash_running}</p>
+            <p className="text-base">{nextAction(phase)}</p>
             <BigButton variant="secondary" disabled={pending} onClick={() => act(actions.confirmTransfer)}>
               Washer finished early? I moved my clothes
             </BigButton>
@@ -295,12 +301,12 @@ export default function Session() {
 
         {phase === "dry_running" && (
           <>
-            <p className="text-base">{NEXT_ACTION.dry_running}</p>
+            <p className="text-base">{nextAction(phase, { airDry: airDrying })}</p>
             <BigButton variant="secondary" disabled={pending} onClick={() => act(actions.confirmDryDone)}>
-              Dryer finished early? Take me to the last step
+              {airDrying ? "Clothes dry already? Take me to the last step" : "Dryer finished early? Take me to the last step"}
             </BigButton>
             <BigButton variant="ghost" disabled={pending} onClick={() => act(() => actions.extend(DEFAULTS.extensionMinutes))}>
-              Needs longer? Add {DEFAULTS.extensionMinutes} minutes
+              {airDrying ? "Still damp?" : "Needs longer?"} Add {DEFAULTS.extensionMinutes} minutes
             </BigButton>
           </>
         )}
@@ -320,7 +326,7 @@ export default function Session() {
             </BigButton>
             {phase === "dry_elapsed" && (
               <BigButton variant="secondary" disabled={pending} onClick={() => act(() => actions.extend(DEFAULTS.extensionMinutes))}>
-                Dryer needs longer: add {DEFAULTS.extensionMinutes} minutes
+                {airDrying ? "Still damp? Add" : "Dryer needs longer: add"} {DEFAULTS.extensionMinutes} minutes
               </BigButton>
             )}
           </>

@@ -15,7 +15,7 @@
 // A saved session shown offline is still this person's own data, so it is shown rather than
 // replaced by the unavailable state.
 
-import { formatSpokenDuration } from "./laundrySession.js";
+import { formatSpokenDuration, isAirDry, wasAirDried } from "./laundrySession.js";
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -53,6 +53,20 @@ const ACTION_COPY = {
   },
 };
 
+// Air-drying: the same steps, but the timer is a check-in, so the wording never mentions a machine
+// dryer and never says the clothes are dry before the person has looked at them.
+const AIR_DRY_CHECK_IN = {
+  title: "Time to check your clothes.",
+  detail: "See whether they're dry. If they're still damp, give them more time. The check-in time is only an estimate.",
+  action: "Continue Laundry",
+};
+
+const AIR_DRY_PUT_AWAY = {
+  title: "Time to put your clothes away.",
+  detail: "You're on the last step. Finish whenever you're ready.",
+  action: "Continue Laundry",
+};
+
 export function getAttention({
   sessionLoading = false,
   sessionFailed = false,
@@ -68,9 +82,23 @@ export function getAttention({
   if (sessionLoading) return { kind: "loading", title: "Checking your laundry…" };
 
   if (load) {
+    // Air-drying reuses the ordinary drying steps. Only the wording changes, so the priorities
+    // below stay exactly as they were for machine drying.
+    const airDry = isAirDry(load);
+
+    if (airDry && phase === "dry_elapsed") return { kind: "action", ...AIR_DRY_CHECK_IN };
+    if (wasAirDried(load) && phase === "put_away") return { kind: "action", ...AIR_DRY_PUT_AWAY };
+
     if (ACTION_COPY[phase]) return { kind: "action", ...ACTION_COPY[phase] };
     if (phase === "wash_running" || phase === "dry_running") {
       const left = timer ? formatSpokenDuration(timer.remainingMs) : "";
+      if (phase === "dry_running" && airDry) {
+        return {
+          kind: "running",
+          title: "Your clothes are air-drying.",
+          detail: left ? `About ${left} until your check-in (estimate).` : "The check-in timer is running.",
+        };
+      }
       return {
         kind: "running",
         title: phase === "wash_running" ? "Your wash is in progress." : "Your clothes are drying.",

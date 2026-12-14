@@ -5,10 +5,11 @@ import { formatClock, formatSpokenDuration } from "@/lib/laundrySession";
 // The countdown. It is always labeled as an ESTIMATE, because a timer ending does not prove
 // the machine has stopped. Digits are hidden from screen readers (they would be announced
 // every second); a plain-language sentence is provided instead.
-export default function SessionTimer({ phase, timer, sticky = true }) {
+export default function SessionTimer({ phase, timer, sticky = true, airDry = false }) {
   if (!timer) return null;
   const isWash = phase.startsWith("wash");
-  const label = isWash ? "Wash timer" : "Dry timer";
+  // Air-drying has no machine and no dryness sensor: the timer is a check-in time.
+  const label = isWash ? "Wash timer" : airDry ? "Check-in timer" : "Dry timer";
   const pct = Math.round(timer.progress * 100);
   const finish = new Date(timer.endMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -24,7 +25,7 @@ export default function SessionTimer({ phase, timer, sticky = true }) {
         <h2 className="text-base font-semibold">
           {label} <span className="font-normal text-muted-foreground">(estimate)</span>
         </h2>
-        <p className="text-sm">{timer.elapsed ? "Estimated time is up" : `Est. finish ${finish}`}</p>
+        <p className="text-sm">{timer.elapsed ? "Estimated time is up" : `${airDry ? "Est. check-in" : "Est. finish"} ${finish}`}</p>
       </div>
 
       {timer.elapsed ? (
@@ -39,7 +40,9 @@ export default function SessionTimer({ phase, timer, sticky = true }) {
 
       <p className="sr-only">
         {timer.elapsed
-          ? `The estimated timer finished ${formatSpokenDuration(timer.overdueMs)} ago. Please check your machine.`
+          ? `The estimated timer finished ${formatSpokenDuration(timer.overdueMs)} ago. ${
+              airDry ? "Please check your clothes." : "Please check your machine."
+            }`
           : `About ${formatSpokenDuration(timer.remainingMs)} remaining, estimated.`}
       </p>
 
@@ -56,7 +59,9 @@ export default function SessionTimer({ phase, timer, sticky = true }) {
 
       {timer.elapsed && (
         <p className="mt-2 text-sm">
-          This is only an estimate. Check that your machine has actually stopped before you move on.
+          {airDry
+            ? "This is only a check-in time. Check whether your clothes are dry before you move on."
+            : "This is only an estimate. Check that your machine has actually stopped before you move on."}
         </p>
       )}
     </section>

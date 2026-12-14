@@ -8,7 +8,11 @@
 // This module never changes laundry state. A notification only ever points the user back to the
 // session; advancing a stage always needs the user's own explicit tap in the app.
 
-import { MINUTE, NUDGE_INTERVAL_MINUTES, NUDGE_MAX, getTimer, nudgeLine } from "./laundrySession.js";
+import { MINUTE, NUDGE_INTERVAL_MINUTES, NUDGE_MAX, getTimer, isAirDry, nudgeLine } from "./laundrySession.js";
+
+// One definition of "air-drying" lives in laundrySession.js so the in-app reminders, Home and the
+// native planner can never disagree. Re-exported here for existing callers.
+export { isAirDry };
 
 export const SESSION_ROUTE = "/Session";
 export const NOTIFICATION_KIND = "laundry-session";
@@ -36,10 +40,6 @@ export function reminderKey(load, event) {
   return `${load.id}|${load.current_state}|${load.stage_start_time}|${event}`;
 }
 
-export function isAirDry(load) {
-  return !!load && load.current_state === "drying" && load.dry_guidance === "hang_dry";
-}
-
 // Supportive, never guilt-based. Matches the required events for washer and dryer.
 export function reminderCopy(stage, event, { airDry = false } = {}) {
   if (airDry) {
@@ -63,7 +63,7 @@ export function reminderCopy(stage, event, { airDry = false } = {}) {
     }
   }
   const k = Number(String(event).replace("nudge_", "")) || 1;
-  return { title: "Gentle reminder", body: nudgeLine(stage, k) };
+  return { title: "Gentle reminder", body: nudgeLine(stage, k, { airDry }) };
 }
 
 // level: "off" | "minimal" | "standard" | "persistent" (same meaning as the in-app reminders)

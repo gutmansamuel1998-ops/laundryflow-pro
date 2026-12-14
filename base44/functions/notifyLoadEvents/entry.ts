@@ -41,18 +41,24 @@ Deno.serve(async (req) => {
         }
       }
 
-      // --- Event 2: Dry cycle complete ---
+      // --- Event 2: Dry cycle complete (machine) or air-dry check-in ---
       if (load.current_state === 'drying' && minutesInState !== null) {
         const dryDuration = load.dry_timer_minutes ?? 45;
+        // Air-drying reuses the ordinary `drying` state; only `dry_guidance` says there is no machine.
+        const airDry = load.dry_guidance === 'hang_dry';
         if (minutesInState >= dryDuration && !load.dry_complete_notified) {
           await base44.asServiceRole.integrations.Core.SendEmail({
             to: user.email,
-            subject: '✅ Dryer is done — fold now for best results!',
-            body: `Hi ${firstName}!\n\nYour drying cycle is finished. Fold or hang your clothes soon to prevent wrinkles.\n\nOpen LaundryFlow Pro to mark this load as complete.\n\n— LaundryFlow Pro`
+            subject: airDry
+              ? 'Air-dry check-in — time to check your clothes'
+              : '✅ Dryer is done — fold now for best results!',
+            body: airDry
+              ? `Hi ${firstName}!\n\nYour air-dry check-in time has arrived. Check whether your clothes are dry. If they're still damp, allow more drying time.\n\nOpen LaundryFlow Pro to log the next step.\n\n— LaundryFlow Pro`
+              : `Hi ${firstName}!\n\nYour drying cycle is finished. Fold or hang your clothes soon to prevent wrinkles.\n\nOpen LaundryFlow Pro to mark this load as complete.\n\n— LaundryFlow Pro`
           });
           await base44.asServiceRole.entities.Load.update(load.id, { dry_complete_notified: true });
-          notificationsSent.push({ type: 'dry_complete', load_id: load.id });
-          console.log(`Dry complete alert sent for load ${load.id}`);
+          notificationsSent.push({ type: airDry ? 'air_dry_checkin' : 'dry_complete', load_id: load.id });
+          console.log(`${airDry ? 'Air-dry check-in' : 'Dry complete'} alert sent for load ${load.id}`);
         }
       }
 
@@ -66,9 +72,12 @@ Deno.serve(async (req) => {
 
         const threshold = idleThresholds[load.current_state];
         if (threshold && minutesInState >= threshold && !load.idle_notified) {
+          const airDried = load.dry_guidance === 'hang_dry';
           const stateLabels = {
             wash_finished: "finished washing but hasn't been moved to the dryer",
-            dry_finished: "finished drying but hasn't been folded",
+            dry_finished: airDried
+              ? "finished air-drying but hasn't been put away"
+              : "finished drying but hasn't been folded",
             load_created: "been waiting to be started",
           };
           const label = stateLabels[load.current_state] || 'been sitting idle';
