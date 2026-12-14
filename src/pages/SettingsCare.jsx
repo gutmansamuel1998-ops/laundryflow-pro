@@ -105,7 +105,7 @@ export default function SettingsCare() {
           ? "Test scheduled. It should arrive in about 8 seconds. Try switching to another app or locking your screen."
           : "Test sent. Look for it in your notifications."
         : native
-        ? "Couldn't schedule a test. Check that notifications are allowed for LaundryFun Pro in your phone's settings."
+        ? "Couldn't schedule a test. Check that notifications are allowed for LaundryFlow Pro in your phone's settings."
         : "Couldn't show a notification. Check your browser's site settings."
     );
   };
@@ -189,7 +189,7 @@ export default function SettingsCare() {
           <p className="text-sm text-muted-foreground">
             {native
               ? "Reminders are scheduled with your phone, so they can arrive even when the app is closed. Battery saver or Do Not Disturb settings can delay or hide them, so check your machine when your estimate ends. Timers themselves stay accurate either way."
-              : "Reminders arrive while LaundryFun Pro is open in a browser tab or installed app, even in the background. If you close it completely or your device sleeps, they may be late or missed, so check your machine when your estimate ends. Timers themselves stay accurate either way."}
+              : "Reminders arrive while LaundryFlow Pro is open in a browser tab or installed app, even in the background. If you close it completely or your device sleeps, they may be late or missed, so check your machine when your estimate ends. Timers themselves stay accurate either way."}
           </p>
         </div>
       </Panel>

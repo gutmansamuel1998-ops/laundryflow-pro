@@ -90,11 +90,11 @@ export default function NativeAuthReturn() {
   return (
     <main className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
       <div className="max-w-sm w-full text-center space-y-4">
-        <h1 className="text-xl font-semibold text-slate-900">LaundryFun Pro</h1>
+        <h1 className="text-xl font-semibold text-slate-900">LaundryFlow Pro</h1>
         {signedOut && <p className="text-slate-600">You're signed out. You can close this window and return to the app.</p>}
         {!valid && !signedOut && (
           <p className="text-slate-600">
-            This page is used to finish signing in to the LaundryFun Pro app. Open the app and tap Sign in to start.
+            This page is used to finish signing in to the LaundryFlow Pro app. Open the app and tap Sign in to start.
           </p>
         )}
         {valid && !link && !failed && <p className="text-slate-600">Finishing sign-in…</p>}
@@ -107,7 +107,7 @@ export default function NativeAuthReturn() {
           <>
             <p className="text-slate-600">You're signed in. Returning to the app…</p>
             <a href={link} className="inline-block rounded-lg bg-slate-900 text-white px-5 py-3 font-medium">
-              Open LaundryFun Pro
+              Open LaundryFlow Pro
             </a>
           </>
         )}

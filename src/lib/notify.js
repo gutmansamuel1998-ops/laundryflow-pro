@@ -1,4 +1,4 @@
-// Notification helpers for both places LaundryFun Pro runs.
+// Notification helpers for both places LaundryFlow Pro runs.
 //
 // Browser: notifications only work while the browser can run this page (an open or backgrounded
 // tab / installed PWA). A fully closed tab or a sleeping device cannot be reached from the browser;
@@ -50,7 +50,7 @@ export async function requestNotificationPermission() {
 export function permissionHelp(permission) {
   if (permission === "denied") {
     return isNativePlatform()
-      ? "Notifications are turned off for LaundryFun Pro. To get reminders, open your phone's Settings, find LaundryFun Pro, and allow notifications. Everything else works without them."
+      ? "Notifications are turned off for LaundryFlow Pro. To get reminders, open your phone's Settings, find LaundryFlow Pro, and allow notifications. Everything else works without them."
       : "Notifications are blocked. Allow them in your browser's site settings, then come back.";
   }
   if (permission === "unsupported") {
@@ -92,7 +92,7 @@ export async function sendTestNotification() {
         {
           id: TEST_NOTIFICATION_ID,
           at: Date.now() + TEST_DELAY_MS,
-          title: "LaundryFun Pro",
+          title: "LaundryFlow Pro",
           body: "This is a test reminder. Your notifications are working.",
           extra: { kind: "laundry-test" },
         },
@@ -103,7 +103,7 @@ export async function sendTestNotification() {
     }
   }
   const ok = await showLaundryNotification(
-    "LaundryFun Pro",
+    "LaundryFlow Pro",
     "This is a test reminder. Your notifications are working.",
     "laundry-test"
   );

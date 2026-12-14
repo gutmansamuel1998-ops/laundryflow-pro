@@ -22,7 +22,7 @@ export default function NativeSignIn() {
   return (
     <main className="fixed inset-0 flex items-center justify-center p-6 bg-slate-50">
       <div className="max-w-sm w-full text-center space-y-5">
-        <h1 className="text-2xl font-semibold text-slate-900">LaundryFun Pro</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">LaundryFlow Pro</h1>
         <p className="text-slate-600">Sign in to see your laundry and reminders.</p>
         <button
           type="button"

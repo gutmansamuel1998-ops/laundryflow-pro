@@ -2,7 +2,7 @@
   "name": "laundryfun-native-shell",
   "private": true,
   "version": "0.0.0",
-  "description": "Capacitor shell for LaundryFun Pro. Isolated from the web app: delete this folder to remove all native code.",
+  "description": "Capacitor shell for LaundryFlow Pro. Isolated from the web app: delete this folder to remove all native code.",
   "scripts": {
     "build:web": "npm --prefix .. run build",
     "sync": "cap sync",

@@ -1,6 +1,6 @@
 {
   "appId": "com.laundryfun.pro",
-  "appName": "LaundryFun Pro",
+  "appName": "LaundryFlow Pro",
   "webDir": "../dist",
   "loggingBehavior": "none",
   "android": {

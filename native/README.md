@@ -1,4 +1,4 @@
-# LaundryFun Pro native shell (Capacitor) — feasibility foundation
+# LaundryFlow Pro native shell (Capacitor) — feasibility foundation
 
 Status: **feasibility only. Never built, never run on a device or emulator, not for release.**
 Everything native lives in this folder. To remove all native code, delete `native/` (the web app keeps
@@ -43,7 +43,7 @@ https origin (staging). Default is the published site.
 ## Sign-in round trip (to verify on a device)
 1. Tap Sign in -> system browser opens the normal Base44 login page.
 2. After Google sign-in the browser lands on `<published site>/NativeAuthReturn?s=<one-time code>`.
-3. That page opens `com.laundryfun.pro://auth?...` (it also shows an "Open LaundryFun Pro" button, because
+3. That page opens `com.laundryfun.pro://auth?...` (it also shows an "Open LaundryFlow Pro" button, because
    some browsers block script-started app links without a tap).
 4. The app checks the code, stores the token, and loads the user's laundry.
 **Requires the web change in `src/pages/NativeAuthReturn.jsx` to be published** (publishing is a manual step not done here).
