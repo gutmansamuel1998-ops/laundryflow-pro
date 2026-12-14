@@ -65,14 +65,20 @@ test("completing ironing only clears the task and records the date", () => {
   assert.equal((queuePage.match(/ironingDonePatch\(\)/g) || []).length, 1);
 });
 
-test("Home shows the ironing card directly beneath the laundry calendar", () => {
+test("V1 Home hides the ironing card while the feature stays intact for V2", () => {
+  // Postponed to V2, so Home no longer renders it. The card component, the queue page, its route
+  // and the shared rule all stay in place for when it returns.
+  assert.doesNotMatch(home, /<IroningQueueCard/);
+  assert.doesNotMatch(home, /IroningQueueCard/);
+  assert.doesNotMatch(home, /ironing-queue-items/);
+
   const calendar = home.indexOf("<CalendarCard");
-  const ironing = home.indexOf("<IroningQueueCard");
   const care = home.indexOf('label="Laundry Care Guide"');
-  assert.ok(calendar > -1 && ironing > -1 && care > -1, "all three cards are on Home");
-  assert.ok(calendar < ironing, "the ironing card sits below the calendar");
-  assert.ok(ironing < care, "the ironing card sits above the care guide");
-  assert.match(home, /import IroningQueueCard from "@\/components\/home\/IroningQueueCard"/);
+  assert.ok(calendar > -1 && care > -1, "the calendar and the care guide are still on Home");
+  assert.ok(calendar < care, "the care guide still follows the calendar");
+
+  assert.match(card, /export default function IroningQueueCard/);
+  assert.match(rule, /export function isInIroningQueue/);
 });
 
 test("the Home card navigates and never runs the ironing workflow", () => {
