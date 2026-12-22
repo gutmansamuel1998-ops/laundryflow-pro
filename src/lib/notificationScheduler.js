@@ -11,6 +11,7 @@
 // The platform is hidden behind an adapter (see nativeNotifications.js), so everything here is
 // testable without a phone.
 
+import { CALENDAR_ALERT_TITLE, planCalendarAlerts } from "./calendarAlerts.js";
 import { NOTIFICATION_KIND, planNotifications, routeForTap, signature } from "./notificationPlan.js";
 
 const STORAGE_KEY = "lf_native_sched_v1";
@@ -64,11 +65,11 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
     }
   };
 
-  async function ownPendingIds() {
+  async function ownPending() {
     if (typeof adapter.getPending !== "function") return null;
     try {
       const list = await adapter.getPending();
-      return (list || []).filter((p) => p && p.extra && p.extra.kind === NOTIFICATION_KIND).map((p) => p.id);
+      return (list || []).filter((p) => p && p.extra && p.extra.kind === NOTIFICATION_KIND);
     } catch {
       return null;
     }
@@ -77,34 +78,50 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
   // `owner` is a stable id for the signed-in person. Reminders on the device belong to one person: when the
   // person changes (or the previous owner cannot be proven), every reminder we scheduled is cancelled before the
   // new person's are scheduled, so one person's laundry never alerts on another person's sign-in.
-  async function reconcile({ load, loads = [load], prefs, nowMs, owner }) {
+  // `calendar` is the person's Laundry Calendar entries; leave it undefined when it has not been read, and the
+  // calendar alerts already on the phone are kept.
+  async function reconcile({ load, loads = [load], calendar, prefs, nowMs, owner }) {
     if (!adapter || !adapter.isNative()) return { skipped: "not_native", scheduled: 0, cancelled: 0 };
 
     const permission = await adapter.getPermission();
     const wanted = !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
-    const plan = wanted
+    const days =
+      wanted && calendar
+        ? planCalendarAlerts({ schedules: calendar, now: nowMs, busy: loads.some((each) => each && each.status === "active") })
+        : [];
+    const timers = wanted
       ? loads
           .flatMap((each) => planNotifications({ load: each, level: prefs.reminderLevel, now: nowMs }))
           .sort((a, b) => a.at - b.at)
-          .slice(0, MAX_PENDING)
+          .slice(0, MAX_PENDING - days.length)
       : [];
+    const plan = [...timers, ...days];
     const desired = new Map(plan.map((p) => [p.id, p]));
 
     let tracked = readTracked();
-    const pending = await ownPendingIds();
+    const onPhone = await ownPending();
+    const pending = onPhone && onPhone.map((p) => p.id);
     const pendingSet = new Set(pending || []);
     const known = new Set([...Object.keys(tracked).map(Number), ...pendingSet]);
 
     const ownerGiven = typeof owner === "string" && owner.length > 0;
     const storedOwner = ownerGiven ? readOwner() : null;
     const ownerChanged = ownerGiven && known.size > 0 && storedOwner !== owner;
+    // Calendar alerts to leave alone because the calendar was not read this time.
+    const keep = new Set();
+    if (wanted && calendar === undefined && !ownerChanged) {
+      (onPhone || []).filter((p) => p.extra.event === "calendar").forEach((p) => keep.add(p.id));
+      Object.entries(tracked)
+        .filter(([, value]) => String(value).split("|")[1] === CALENDAR_ALERT_TITLE)
+        .forEach(([id]) => keep.add(Number(id)));
+    }
     if (ownerChanged) tracked = {}; // nothing tracked for the previous person may be trusted as already scheduled
 
     // Cancel anything we no longer want, and anything that changed (new time after an extension).
     const toSchedule = [];
     const toCancel = new Set();
     for (const id of known) {
-      if (ownerChanged || !desired.has(id)) toCancel.add(id);
+      if (ownerChanged || (!desired.has(id) && !keep.has(id))) toCancel.add(id);
     }
     for (const item of plan) {
       const same = tracked[item.id] === signature(item) && (pending === null || pendingSet.has(item.id));

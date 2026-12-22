@@ -168,7 +168,7 @@ export default function SettingsCare() {
             hint={
               permissionHelp(permission) ||
               (native
-                ? "Reminders on your phone, even when you're in another app."
+                ? "Timer reminders, and a 9:00 alert on calendar days with the bell on, even when you're in another app."
                 : "Pop-up reminders even when you're in another app or tab.")
             }
             checked={notificationsOn}

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
 import { usePrefs } from "@/lib/sessionPrefs";
 import { nativeAdapter, nativeScheduler, isNativePlatform } from "@/lib/nativeNotifications";
@@ -7,7 +9,7 @@ import { routeForTap } from "@/lib/notificationPlan";
 import { useOwnerKey } from "@/hooks/useOwnerKey";
 
 // Mounted once in the Layout. In the native app it keeps the operating system's scheduled reminders
-// equal to the current laundry session, and sends a tap on a reminder to the session screen.
+// equal to the loads in progress and the Laundry Calendar, and sends a tap on a reminder to the session screen.
 // In a normal browser it does nothing at all.
 //
 // Safety rules:
@@ -25,6 +27,13 @@ export default function NativeNotificationSync() {
   const owner = useOwnerKey();
   const native = isNativePlatform();
   const [resumes, setResumes] = useState(0);
+  // The Laundry Calendar, for the morning-of alerts. The key starts like the calendar screen's, so saving or
+  // removing a day there refreshes this too.
+  const calendar = useQuery({
+    queryKey: ["laundry-schedules", "alerts", owner],
+    queryFn: () => base44.entities.LaundrySchedule.list("-date", 200),
+    enabled: native && !!owner,
+  });
 
   // Everything the schedule depends on. When it changes, the schedule is rebuilt.
   const sessionKey = loads
@@ -37,19 +46,22 @@ export default function NativeNotificationSync() {
     if (!native || !known || !owner) return;
     nativeScheduler.sync({
       loads,
+      calendar: calendar.data,
       prefs: { notificationsEnabled: prefs.notificationsEnabled, reminderLevel: prefs.reminderLevel },
       nowMs: Date.now(),
       owner,
     });
     // `loads` is represented by sessionKey so unrelated record changes do not trigger a rebuild.
-  }, [native, known, owner, sessionKey, prefs.notificationsEnabled, prefs.reminderLevel, resumes]);
+  }, [native, known, owner, sessionKey, calendar.data, prefs.notificationsEnabled, prefs.reminderLevel, resumes]);
 
   // Coming back to the app: re-check that the schedule still exists (a restart or a system setting
   // change may have removed it), and notice a permission the user changed in system settings.
   useEffect(() => {
     if (!native) return undefined;
     const onVisible = () => {
-      if (document.visibilityState === "visible") setResumes((n) => n + 1);
+      if (document.visibilityState !== "visible") return;
+      setResumes((n) => n + 1);
+      calendar.refetch(); // days may have been added on another device
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
