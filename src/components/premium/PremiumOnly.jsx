@@ -5,7 +5,7 @@ import { usePremium } from "@/hooks/usePremium";
 
 // Shows its children only to Premium members. The server checks again for every AI request; this just avoids
 // offering a feature that would be refused. Pass pageTitle when locking a whole page, so there is a way back.
-export default function PremiumOnly({ featureName, pageTitle, children }) {
+export default function PremiumOnly({ featureName, pageTitle = undefined, children }) {
   const { isPremium, isLoading } = usePremium();
   if (isLoading) {
     return (
@@ -19,7 +19,7 @@ export default function PremiumOnly({ featureName, pageTitle, children }) {
   if (!pageTitle) return lock;
   return (
     <div className="max-w-lg mx-auto px-5 pt-6">
-      <PageHeader title={pageTitle} fallback="/" />
+      <PageHeader title={pageTitle} subtitle="Premium feature" fallback="/" />
       {lock}
     </div>
   );
