@@ -427,7 +427,7 @@ function LoadPlannerContent() {
 
 export default function LoadPlanner() {
   return (
-    <PremiumOnly featureName="AI Load Planner">
+    <PremiumOnly featureName="AI Load Planner" pageTitle="Load Planner">
       <LoadPlannerContent />
     </PremiumOnly>
   );

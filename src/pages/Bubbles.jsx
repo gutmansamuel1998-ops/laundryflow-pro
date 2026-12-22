@@ -148,7 +148,7 @@ function BubblesContent() {
 
 export default function Bubbles() {
   return (
-    <PremiumOnly featureName="Bubbles chat">
+    <PremiumOnly featureName="Bubbles chat" pageTitle="Bubbles">
       <BubblesContent />
     </PremiumOnly>
   );

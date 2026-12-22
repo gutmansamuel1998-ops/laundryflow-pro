@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
 import { runPremiumAi } from "@/lib/premiumAi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,7 +214,7 @@ function SmartWashContent() {
 
 export default function SmartWash() {
   return (
-    <PremiumOnly featureName="Smart Wash">
+    <PremiumOnly featureName="Smart Wash" pageTitle="Smart Wash">
       <SmartWashContent />
     </PremiumOnly>
   );
