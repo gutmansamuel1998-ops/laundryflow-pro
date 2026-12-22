@@ -30,6 +30,10 @@
       "description": "Optional label for this session (e.g. 'Bedding day', 'Quick wash')",
       "type": "string"
     },
+    "last_reminded_on": {
+      "description": "Date (YYYY-MM-DD) the reminder email was last sent for this entry",
+      "type": "string"
+    },
     "load_types": {
       "description": "Types of loads planned for this day",
       "items": {

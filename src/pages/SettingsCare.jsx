@@ -13,6 +13,7 @@ import {
 } from "@/lib/notify";
 import { useNativePermission } from "@/hooks/useNativePermission";
 import { BigButton, MinutesStepper, OptionGroup, Panel, ToggleRow } from "@/components/session/ui";
+import CalendarEmailToggle from "@/components/settings/CalendarEmailToggle";
 import CarePanel from "@/components/session/CarePanel";
 import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
 import { gameAudio, TIMER_VOLUME } from "@/lib/gameAudio";
@@ -192,6 +193,8 @@ export default function SettingsCare() {
               : "Reminders arrive while LaundryFlow Pro is open in a browser tab or installed app, even in the background. If you close it completely or your device sleeps, they may be late or missed, so check your machine when your estimate ends. Timers themselves stay accurate either way."}
           </p>
         </div>
+
+        <CalendarEmailToggle />
       </Panel>
 
       {/* Timers */}

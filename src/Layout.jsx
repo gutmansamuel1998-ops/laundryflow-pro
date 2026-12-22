@@ -7,6 +7,7 @@ import NativeNotificationSync from "@/components/notifications/NativeNotificatio
 import RouteTransition from "@/components/RouteTransition";
 import PageLoading from "@/components/PageLoading";
 import { createPageUrl } from "@/utils";
+import { useSavedTimeZone } from "@/hooks/useSavedTimeZone";
 import { applyPrefsToDocument, hasSavedPrefs, seedPrefsFromUser } from "@/lib/sessionPrefs";
 import { initColorScheme } from "@/lib/theme";
 import { lastActiveTab, lastTabPath, rememberActiveTab, rememberTabPath } from "@/lib/tabStacks";
@@ -32,6 +33,7 @@ function tabForPath(pathname) {
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const navigate = useNavigate();
+  useSavedTimeZone();
 
   useEffect(() => {
     // Accessibility preferences apply instantly from this device. On a brand-new device,

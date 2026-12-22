@@ -112,6 +112,10 @@
       ],
       "type": "string"
     },
+    "timezone": {
+      "description": "The person's time zone (IANA name), saved by the app so reminder emails arrive in their morning",
+      "type": "string"
+    },
     "two_person_household": {
       "default": false,
       "description": "Private profile optional: managing laundry for two people",
