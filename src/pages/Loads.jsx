@@ -71,7 +71,7 @@ export default function Loads() {
                     <LoadCard
                       key={load.id}
                       load={load}
-                      onClick={(l) => navigate(createPageUrl("LaundryMode") + `?loadId=${l.id}`)}
+                      onClick={(l) => navigate(createPageUrl("Session") + `?load=${l.id}`)}
                     />
                   ))
                 )}

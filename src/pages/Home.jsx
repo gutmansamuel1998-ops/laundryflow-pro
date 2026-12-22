@@ -13,6 +13,7 @@ import CalendarCard from "@/components/home/CalendarCard";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
 import { attentionDays } from "@/lib/calendarSchedule";
+import ActiveLoads from "@/components/laundry/ActiveLoads";
 
 // V1 Home: a single "Needs Your Attention" card built from the existing laundry session and
 // laundry-day preferences. Starting and running laundry lives in the Laundry Session tab.
@@ -20,7 +21,7 @@ import { attentionDays } from "@/lib/calendarSchedule";
 export default function Home() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { load, isLoading, fetchFailed } = useLaundrySession();
+  const { load, loads, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
   const calendar = useCalendarSummary();
 
@@ -68,8 +69,18 @@ export default function Home() {
           <h2 id="attention-heading" className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
             Needs Your Attention
           </h2>
-          <AttentionCard attention={attention} onAction={() => navigate(createPageUrl("Session"))} />
+          <AttentionCard
+            attention={attention}
+            onAction={() => navigate(createPageUrl("Session") + (load ? `?load=${load.id}` : ""))}
+          />
         </section>
+
+        <ActiveLoads
+          loads={loads}
+          now={now}
+          onOpen={(id) => navigate(createPageUrl("Session") + `?load=${id}`)}
+          onStartAnother={() => navigate(createPageUrl("Session") + "?new=1")}
+        />
 
         <CalendarCard summary={calendar.summary} />
 

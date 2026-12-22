@@ -14,6 +14,8 @@
 import { NOTIFICATION_KIND, planNotifications, routeForTap, signature } from "./notificationPlan.js";
 
 const STORAGE_KEY = "lf_native_sched_v1";
+// iOS keeps at most 64 pending notifications per app, so only the soonest are scheduled.
+const MAX_PENDING = 60;
 // Who the scheduled notifications on this device belong to (see `owner` in sync()).
 const OWNER_KEY = "lf_native_owner_v1";
 
@@ -75,12 +77,17 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
   // `owner` is a stable id for the signed-in person. Reminders on the device belong to one person: when the
   // person changes (or the previous owner cannot be proven), every reminder we scheduled is cancelled before the
   // new person's are scheduled, so one person's laundry never alerts on another person's sign-in.
-  async function reconcile({ load, prefs, nowMs, owner }) {
+  async function reconcile({ load, loads = [load], prefs, nowMs, owner }) {
     if (!adapter || !adapter.isNative()) return { skipped: "not_native", scheduled: 0, cancelled: 0 };
 
     const permission = await adapter.getPermission();
     const wanted = !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
-    const plan = wanted ? planNotifications({ load, level: prefs.reminderLevel, now: nowMs }) : [];
+    const plan = wanted
+      ? loads
+          .flatMap((each) => planNotifications({ load: each, level: prefs.reminderLevel, now: nowMs }))
+          .sort((a, b) => a.at - b.at)
+          .slice(0, MAX_PENDING)
+      : [];
     const desired = new Map(plan.map((p) => [p.id, p]));
 
     let tracked = readTracked();

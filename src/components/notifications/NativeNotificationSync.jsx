@@ -17,7 +17,7 @@ import { useOwnerKey } from "@/hooks/useOwnerKey";
 // - It never cancels anything until the app has actually heard from the server, so opening the app
 //   offline cannot wipe reminders that are already scheduled.
 export default function NativeNotificationSync() {
-  const { load, known } = useLaundrySession();
+  const { loads, known } = useLaundrySession();
   const prefs = usePrefs();
   const navigate = useNavigate();
   // Reminders on a phone belong to one signed-in person; the scheduler cancels the previous person's when this changes.
@@ -27,20 +27,21 @@ export default function NativeNotificationSync() {
   const [resumes, setResumes] = useState(0);
 
   // Everything the schedule depends on. When it changes, the schedule is rebuilt.
-  const sessionKey = load
-    ? [load.id, load.status, load.current_state, load.stage_start_time, load.wash_timer_minutes, load.dry_timer_minutes, load.dry_guidance].join("|")
-    : "none";
+  const sessionKey = loads
+    .map((l) => [l.id, l.status, l.current_state, l.stage_start_time, l.wash_timer_minutes, l.dry_timer_minutes, l.dry_guidance].join("|"))
+    .sort()
+    .join(";");
 
   useEffect(() => {
     // Never schedule until we know who is signed in, so reminders can't be filed under the wrong person.
     if (!native || !known || !owner) return;
     nativeScheduler.sync({
-      load,
+      loads,
       prefs: { notificationsEnabled: prefs.notificationsEnabled, reminderLevel: prefs.reminderLevel },
       nowMs: Date.now(),
       owner,
     });
-    // `load` is represented by sessionKey so unrelated record changes do not trigger a rebuild.
+    // `loads` is represented by sessionKey so unrelated record changes do not trigger a rebuild.
   }, [native, known, owner, sessionKey, prefs.notificationsEnabled, prefs.reminderLevel, resumes]);
 
   // Coming back to the app: re-check that the schedule still exists (a restart or a system setting

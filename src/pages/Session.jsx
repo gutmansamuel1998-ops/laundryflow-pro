@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPageUrl } from "@/utils";
 import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession, useCompletedCount } from "@/hooks/useLaundrySession";
 import { useNow } from "@/hooks/useNow";
+import { loadName } from "@/lib/loads";
 import { usePrefs, setPrefs, animationsEnabled } from "@/lib/sessionPrefs";
 import {
   DEFAULTS,
@@ -107,7 +108,12 @@ function Celebration({ count, onAgain }) {
 }
 
 export default function Session() {
-  const { load, isLoading, pending, error, clearError, actions, readOnly, showingSaved } = useLaundrySession();
+  const [params, setParams] = useSearchParams();
+  const loadId = params.get("load");
+  const isNew = params.get("new") === "1";
+  const { load, loads, isLoading, pending, error, clearError, actions, readOnly, showingSaved } = useLaundrySession({ loadId, isNew });
+  const showLoad = (id) => setParams(id ? { load: id } : {}, { replace: true });
+  const startAnother = () => setParams({ new: "1" }, { replace: true });
   const queryClient = useQueryClient();
   const prefs = usePrefs();
   const count = useCompletedCount();
@@ -124,6 +130,21 @@ export default function Session() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [dryMinutes, setDryMinutes] = useState(prefs.defaultDryMinutes);
   const [airDry, setAirDry] = useState(false);
+
+  // Stay on one load: once shown, its id goes in the address, so a change in which load is most urgent
+  // never swaps the buttons under the person's finger. A load that has gone is dropped from the address.
+  useEffect(() => {
+    if (isLoading || isNew || justCompleted) return;
+    if (!loadId && load) showLoad(load.id);
+    else if (loadId && !load && loads.length > 0) showLoad(null);
+  }, [isLoading, isNew, justCompleted, loadId, load?.id, loads.length]);
+
+  // Choices made for one load never carry over to another.
+  useEffect(() => {
+    setConfirmCancel(false);
+    setAirDry(false);
+    setDryMinutes(prefs.defaultDryMinutes);
+  }, [load?.id]);
 
   // Air-drying is read from the saved record, so the wording stays right after a refresh or on
   // another device. In the dryer-setup step nothing is saved yet, so the toggle decides.
@@ -173,7 +194,15 @@ export default function Session() {
         <h1 ref={headingRef} tabIndex={-1} className="mb-5 text-3xl font-semibold outline-none">
           Laundry complete
         </h1>
-        <Celebration count={count} onAgain={() => act(async () => setJustCompleted(false))} />
+        <Celebration
+          count={count}
+          onAgain={() =>
+            act(async () => {
+              setJustCompleted(false);
+              startAnother();
+            })
+          }
+        />
       </div>
     );
   }
@@ -201,6 +230,18 @@ export default function Session() {
             {info.title}
           </h1>
         </div>
+        {loads.length > 0 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Your loads">
+            {loads.map((l) => (
+              <Chip key={l.id} pressed={!isNew && load?.id === l.id} onClick={() => showLoad(l.id)}>
+                {loadName(l, loads)}
+              </Chip>
+            ))}
+            <Chip pressed={isNew} onClick={startAnother}>
+              + New load
+            </Chip>
+          </div>
+        )}
         <StepList phase={phase} />
       </header>
 
@@ -233,7 +274,12 @@ export default function Session() {
       <section aria-label="Next step" className="space-y-3">
         {(phase === "none" || phase === "ready") && (
           <Panel>
-            <StartPanel />
+            <StartPanel
+              key={load?.id || "new"}
+              loadId={loadId}
+              isNew={isNew}
+              onStarted={(saved) => showLoad(saved?.id || load?.id)}
+            />
           </Panel>
         )}
 
@@ -318,8 +364,14 @@ export default function Session() {
               disabled={pending}
               onClick={() =>
                 act(async () => {
-                  await actions.complete();
+                  // Set first: the load leaves the list as soon as the change is made.
                   setJustCompleted(true);
+                  try {
+                    await actions.complete();
+                  } catch (failure) {
+                    setJustCompleted(false);
+                    throw failure;
+                  }
                 })
               }
             >

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import * as S from "@/lib/laundrySession";
+import { sortByUrgency } from "@/lib/loads";
 import { rearmAfterExtension } from "@/lib/reminderStore";
 import { isNativePlatform } from "@/lib/nativeNotifications";
 import { readSessionCache, writeSessionCache } from "@/lib/sessionCache";
@@ -10,22 +11,24 @@ import { useOwnerKey } from "@/hooks/useOwnerKey";
 const SESSION_KEY = ["v1-session"];
 const COUNT_KEY = ["v1-completed-count"];
 
-async function fetchCurrentLoad() {
-  const loads = await base44.entities.Load.filter({ status: "active" }, "-created_date", 10);
-  return S.pickCurrentLoad(loads);
+async function fetchActiveLoads() {
+  return (await base44.entities.Load.filter({ status: "active" }, "-created_date", 20)) || [];
 }
 
-// The single source of truth for the current laundry session. It is a normal `Load` record,
+// The single source of truth for the laundry in progress. Each load is a normal `Load` record,
 // so existing data, history and server-side alerts keep working. Every transition below is
 // triggered by an explicit user action; nothing here advances a stage because a timer ended.
-export function useLaundrySession() {
+//
+// Several loads can run at once. Pass `loadId` to work on one of them, or `isNew` to start another;
+// with neither, `load` is the one that needs the person soonest.
+export function useLaundrySession({ loadId = null, isNew = false } = {}) {
   const qc = useQueryClient();
   const native = isNativePlatform();
   const owner = useOwnerKey();
 
   const query = useQuery({
     queryKey: SESSION_KEY,
-    queryFn: fetchCurrentLoad,
+    queryFn: fetchActiveLoads,
     staleTime: 10000,
     refetchInterval: 60000,
     refetchOnWindowFocus: true,
@@ -41,8 +44,12 @@ export function useLaundrySession() {
     [offline, query.data, owner]
   );
 
-  const serverLoad = query.data && query.data.status === "active" ? query.data : null;
-  const load = serverLoad || cached;
+  const activeLoads = sortByUrgency(query.data, Date.now());
+  const serverLoad = activeLoads[0] || null;
+  // Offline there is only the one saved copy to show, whichever load was asked for.
+  const loads = serverLoad ? activeLoads : cached ? [cached] : [];
+  const chosen = loadId && !(cached && !serverLoad) ? loads.find((l) => l.id === loadId) || null : loads[0] || null;
+  const load = isNew ? null : chosen;
   // While offline the laundry is view-only: no change can be queued and replayed later.
   const readOnly = offline;
   const showingSaved = !!cached && !serverLoad;
@@ -59,16 +66,16 @@ export function useLaundrySession() {
     onMutate: async ({ id, data }) => {
       await qc.cancelQueries({ queryKey: SESSION_KEY });
       const previous = qc.getQueryData(SESSION_KEY);
-      qc.setQueryData(SESSION_KEY, (old) => (old && old.id === id ? { ...old, ...data } : old));
+      qc.setQueryData(SESSION_KEY, (old) => old && old.map((l) => (l.id === id ? { ...l, ...data } : l)));
       return { previous };
     },
-    onError: (_err, _vars, ctx) => qc.setQueryData(SESSION_KEY, ctx?.previous ?? null),
+    onError: (_err, _vars, ctx) => qc.setQueryData(SESSION_KEY, ctx?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 
   const create = useMutation({
     mutationFn: (data) => base44.entities.Load.create(data),
-    onSuccess: (created) => qc.setQueryData(SESSION_KEY, created),
+    onSuccess: (created) => qc.setQueryData(SESSION_KEY, (old) => [created, ...(old || [])]),
     onSettled: () => qc.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 
@@ -76,10 +83,10 @@ export function useLaundrySession() {
 
   const liveActions = {
     // Start the washer timer. Reuses a never-started legacy load, otherwise creates a new one.
-    startWash: async (minutes) => {
+    startWash: async (minutes, loadType) => {
       const now = Date.now();
-      if (load) return apply(S.startWashUpdate(load, minutes, now));
-      return create.mutateAsync(S.newLoadPayload(minutes, now));
+      if (load && S.getPhase(load, now) === "ready") return apply(S.startWashUpdate(load, minutes, now));
+      return create.mutateAsync({ ...S.newLoadPayload(minutes, now), ...(loadType ? { load_type: loadType } : {}) });
     },
     confirmTransfer: async () => load && apply(S.confirmTransferUpdate(load, Date.now())),
     startDry: async (minutes, airDry) => load && apply(S.startDryUpdate(load, minutes, airDry, Date.now())),
@@ -111,6 +118,7 @@ export function useLaundrySession() {
 
   return {
     load,
+    loads,
     readOnly,
     showingSaved,
     isLoading: query.isLoading,
