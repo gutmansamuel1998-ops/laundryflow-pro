@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Camera, Upload, Sparkles, Check, Plus, ArrowRight, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import PremiumOnly from "@/components/premium/PremiumOnly";
+import { toast } from "@/components/ui/use-toast";
 
 const CATEGORIES = ["tops", "bottoms", "outerwear", "underwear", "activewear", "delicates", "bedding", "towels", "other"];
 const COLORS = ["white", "light", "dark", "color", "mixed"];
@@ -24,19 +26,24 @@ export default function ClosetSetupStep({ onNext, onBack }) {
     setScanning(true);
     setForm(null);
 
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
 
-    const result = await runPremiumAi("closetSetup", { file_url });
+      const result = await runPremiumAi("closetSetup", { file_url });
 
-    setForm({
-      name: result.name || "",
-      category: CATEGORIES.includes(result.category) ? result.category : "tops",
-      fabric_composition: result.fabric_composition || "",
-      care_instructions: result.care_instructions || "",
-      color: COLORS.includes(result.color) ? result.color : "color",
-      notes: "",
-    });
-    setScanning(false);
+      setForm({
+        name: result.name || "",
+        category: CATEGORIES.includes(result.category) ? result.category : "tops",
+        fabric_composition: result.fabric_composition || "",
+        care_instructions: result.care_instructions || "",
+        color: COLORS.includes(result.color) ? result.color : "color",
+        notes: "",
+      });
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setScanning(false);
+    }
   };
 
   const handleSave = async () => {
@@ -70,6 +77,7 @@ export default function ClosetSetupStep({ onNext, onBack }) {
       <AnimatePresence mode="wait">
         {!form && !scanning && (
           <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
+            <PremiumOnly featureName="AI clothing scan">
             <label htmlFor="closet-upload" className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-border rounded-2xl p-8 cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all">
               <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center" aria-hidden="true">
                 <Camera className="w-6 h-6 text-primary" />
@@ -80,6 +88,7 @@ export default function ClosetSetupStep({ onNext, onBack }) {
               </div>
               <input id="closet-upload" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} aria-label="Upload garment or care tag photo" />
             </label>
+            </PremiumOnly>
           </motion.div>
         )}
 

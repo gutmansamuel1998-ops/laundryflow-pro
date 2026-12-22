@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Thermometer, Wind, Clock, Sparkles, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import PremiumOnly from "@/components/premium/PremiumOnly";
+import { toast } from "@/components/ui/use-toast";
 
 const FABRIC_TYPES = ["Cotton", "Linen", "Wool", "Silk", "Synthetic", "Denim", "Delicates", "Mixed"];
 const COLORS = ["White", "Light Colors", "Dark Colors", "Bright Colors", "Mixed"];
@@ -47,7 +49,7 @@ function ResultCard({ icon: Icon, label, value, detail }) {
   );
 }
 
-export default function SmartWash() {
+function SmartWashContent() {
   const [fabric, setFabric] = useState("");
   const [color, setColor] = useState("");
   const [stain, setStain] = useState("None");
@@ -61,10 +63,15 @@ export default function SmartWash() {
     setLoading(true);
     setResult(null);
 
-    const res = await runPremiumAi("smartWash", { fabric, color, stain, stainDetail });
+    try {
+      const res = await runPremiumAi("smartWash", { fabric, color, stain, stainDetail });
 
-    setResult(res);
-    setLoading(false);
+      setResult(res);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -203,5 +210,13 @@ export default function SmartWash() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SmartWash() {
+  return (
+    <PremiumOnly featureName="Smart Wash">
+      <SmartWashContent />
+    </PremiumOnly>
   );
 }

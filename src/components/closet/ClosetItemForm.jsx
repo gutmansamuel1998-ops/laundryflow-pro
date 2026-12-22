@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, CheckCircle, RefreshCw, Camera, ScanLine, X, ChevronDown, ChevronUp } from "lucide-react";
+import { toast } from "@/components/ui/use-toast";
 import {
   CATEGORIES, COLORS, LAUNDRY_TAGS, LAUNDRY_STATUSES,
   DRY_METHODS, LIFESTYLES, EMPTY_FORM
@@ -65,17 +66,22 @@ export default function ClosetItemForm({
   const handleTagScan = async (file) => {
     if (!file) return;
     setScanningTag(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    const result = await runPremiumAi("closetTag", { file_url });
-    setForm(f => ({
-      ...f,
-      image_url: f.image_url || file_url,
-      fabric_composition: result.fabric_composition || f.fabric_composition,
-      care_instructions: result.care_instructions || f.care_instructions,
-      is_wrinkle_free: result.is_wrinkle_free ?? f.is_wrinkle_free,
-    }));
-    setShowOptional(true);
-    setScanningTag(false);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const result = await runPremiumAi("closetTag", { file_url });
+      setForm(f => ({
+        ...f,
+        image_url: f.image_url || file_url,
+        fabric_composition: result.fabric_composition || f.fabric_composition,
+        care_instructions: result.care_instructions || f.care_instructions,
+        is_wrinkle_free: result.is_wrinkle_free ?? f.is_wrinkle_free,
+      }));
+      setShowOptional(true);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setScanningTag(false);
+    }
   };
 
   const handleSave = () => {

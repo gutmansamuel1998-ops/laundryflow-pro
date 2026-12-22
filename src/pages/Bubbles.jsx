@@ -6,10 +6,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { motion } from "framer-motion";
 import MessageBubble from "@/components/bubbles/MessageBubble";
 import PageHeader from "@/components/PageHeader";
+import PremiumOnly from "@/components/premium/PremiumOnly";
 
 const AGENT_NAME = "bubbles";
 
-export default function Bubbles() {
+function BubblesContent() {
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -142,5 +143,13 @@ export default function Bubbles() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function Bubbles() {
+  return (
+    <PremiumOnly featureName="Bubbles chat">
+      <BubblesContent />
+    </PremiumOnly>
   );
 }

@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, Thermometer, Wind, Shirt, AlertTriangle, CheckCircle, RefreshCw, Package, ShoppingBasket, CheckSquare, Square, ChevronDown, ChevronUp } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import PremiumOnly from "@/components/premium/PremiumOnly";
+import { toast } from "@/components/ui/use-toast";
 
 const TEMP_COLORS = {
   cold: "bg-blue-100 text-blue-700",
@@ -27,7 +29,7 @@ const CATEGORY_EMOJI = {
   activewear: "🏃", delicates: "👗", bedding: "🛏️", towels: "🏖️", other: "📦"
 };
 
-export default function LoadPlanner() {
+function LoadPlannerContent() {
   const urlParams = new URLSearchParams(window.location.search);
   const preselectedIds = urlParams.getAll("ids");
 
@@ -90,10 +92,15 @@ export default function LoadPlanner() {
 
     const supplyList = supplies.map(s => ({ name: s.name, level: s.current_level }));
 
-    const res = await runPremiumAi("loadPlanner", { garments, supplyList });
+    try {
+      const res = await runPremiumAi("loadPlanner", { garments, supplyList });
 
-    setResult(res);
-    setIsLoading(false);
+      setResult(res);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -415,5 +422,13 @@ export default function LoadPlanner() {
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+export default function LoadPlanner() {
+  return (
+    <PremiumOnly featureName="AI Load Planner">
+      <LoadPlannerContent />
+    </PremiumOnly>
   );
 }

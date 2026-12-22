@@ -10,6 +10,7 @@ import { Search, Upload, Sparkles, X, BookOpen, Camera, Lock, Droplet, ArrowLeft
 import { usePremium } from "@/hooks/usePremium";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { toast } from "@/components/ui/use-toast";
 
 const STAIN_GUIDE = [
   { name: "Red Wine",  emoji: "🍷", category: "Beverages",  tip: "Act fast — blot (don't rub). Apply cold water + salt, then treat with dish soap before washing in cold water." },
@@ -268,10 +269,15 @@ export default function FabricCareLibrary() {
     if (!uploadedImage) return;
     setIsAnalyzing(true);
     setAiResult(null);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedImage });
-    const result = await runPremiumAi("careSymbols", { file_url });
-    setAiResult(result);
-    setIsAnalyzing(false);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedImage });
+      const result = await runPremiumAi("careSymbols", { file_url });
+      setAiResult(result);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const clearUpload = () => {

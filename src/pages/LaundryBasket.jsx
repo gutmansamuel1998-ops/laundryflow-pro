@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import PageHeader from "@/components/PageHeader";
+import PremiumOnly from "@/components/premium/PremiumOnly";
+import { toast } from "@/components/ui/use-toast";
 
 const CATEGORY_EMOJI = {
   tops: "👕", bottoms: "👖", outerwear: "🧥", underwear: "🩲",
@@ -66,10 +68,15 @@ export default function LaundryBasket() {
 
     const supplyList = supplies.map(s => s.name).join(", ") || "standard detergent";
 
-    const res = await runPremiumAi("basket", { garments, supplyList });
+    try {
+      const res = await runPremiumAi("basket", { garments, supplyList });
 
-    setResult(res);
-    setLoading(false);
+      setResult(res);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const TEMP_COLOR = { cold: "bg-blue-100 text-blue-700", warm: "bg-amber-100 text-amber-700", hot: "bg-red-100 text-red-700" };
@@ -196,6 +203,7 @@ export default function LaundryBasket() {
                 {selectionError}
               </p>
             )}
+            <PremiumOnly featureName="AI load recommendations">
             <Button
               onClick={analyze}
               disabled={loading}
@@ -207,6 +215,7 @@ export default function LaundryBasket() {
                 : <><Sparkles className="w-4 h-4" /> Get Load Recommendations ({selectedIds.length} item{selectedIds.length !== 1 ? "s" : ""})</>
               }
             </Button>
+            </PremiumOnly>
           </>
         )}
 
