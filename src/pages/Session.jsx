@@ -141,6 +141,7 @@ export default function Session() {
 
   // Choices made for one load never carry over to another.
   useEffect(() => {
+    if (load) setJustCompleted(false); // a finished-load celebration ends when another load is on screen
     setConfirmCancel(false);
     setAirDry(false);
     setDryMinutes(prefs.defaultDryMinutes);
