@@ -27,6 +27,12 @@ Deno.serve(async (req) => {
     // The owner's own scoped access when they call; elevated access only for the automation acting for them.
     const api = caller.id === ownerId ? base44 : base44.asServiceRole;
 
+    // The check-in is AI-written, so it is Premium only, judged by the conversation owner's own account.
+    const owner = caller.id === ownerId ? caller : await base44.asServiceRole.entities.User.get(ownerId);
+    if (!owner?.has_premium && owner?.role !== 'admin') {
+      return Response.json({ success: true, posted: false, skipped: 'premium_required' });
+    }
+
     const [loads, basketItems, supplies] = await Promise.all([
       api.entities.Load.filter({ status: 'active', created_by_id: ownerId }),
       api.entities.BasketItem.filter({ status: 'in_basket', created_by_id: ownerId }),

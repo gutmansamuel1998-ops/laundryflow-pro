@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runPremiumAi } from "@/lib/premiumAi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,31 +60,8 @@ export default function SmartWash() {
   const handleAnalyze = async () => {
     setLoading(true);
     setResult(null);
-    const prompt = `You are a laundry expert. Based on the following load details, suggest optimal wash cycle settings.
 
-Fabric type: ${fabric}
-Color: ${color}
-Stain type: ${stain}${stainDetail ? ` (details: ${stainDetail})` : ""}
-
-Respond with specific, practical recommendations. Be concise.`;
-
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          water_temp: { type: "string" },
-          water_temp_detail: { type: "string" },
-          spin_speed: { type: "string" },
-          spin_speed_detail: { type: "string" },
-          duration_minutes: { type: "number" },
-          duration_detail: { type: "string" },
-          pre_treatment: { type: "string" },
-          summary: { type: "string" },
-          warnings: { type: "array", items: { type: "string" } }
-        }
-      }
-    });
+    const res = await runPremiumAi("smartWash", { fabric, color, stain, stainDetail });
 
     setResult(res);
     setLoading(false);

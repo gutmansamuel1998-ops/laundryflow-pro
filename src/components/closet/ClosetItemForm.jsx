@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { runPremiumAi } from "@/lib/premiumAi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,18 +66,7 @@ export default function ClosetItemForm({
     if (!file) return;
     setScanningTag(true);
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `Analyze this clothing care tag. Extract fabric composition, care instructions summary, and whether the item is wrinkle-free/non-iron.`,
-      file_urls: [file_url],
-      response_json_schema: {
-        type: "object",
-        properties: {
-          fabric_composition: { type: "string" },
-          care_instructions: { type: "string" },
-          is_wrinkle_free: { type: "boolean" },
-        }
-      }
-    });
+    const result = await runPremiumAi("closetTag", { file_url });
     setForm(f => ({
       ...f,
       image_url: f.image_url || file_url,
