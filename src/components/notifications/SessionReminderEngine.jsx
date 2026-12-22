@@ -16,7 +16,7 @@ export default function SessionReminderEngine({ currentPageName }) {
   const { loads } = useLaundrySession();
   const viewedId = new URLSearchParams(useLocation().search).get("load");
   const prefs = usePrefs();
-  const timedLoads = loads.filter((l) => l.current_state === "washing" || l.current_state === "drying");
+  const timedLoads = loads.filter((load) => load.current_state === "washing" || load.current_state === "drying");
   const timed = timedLoads.length > 0;
   // The next timer still to finish, so the clock wakes exactly then.
   const endMs = timedLoads.map((l) => getTimer(l, 0)?.endMs).filter((end) => end > Date.now()).sort((a, b) => a - b)[0];

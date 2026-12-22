@@ -66,7 +66,7 @@ export function useLaundrySession({ loadId = null, isNew = false } = {}) {
     onMutate: async ({ id, data }) => {
       await qc.cancelQueries({ queryKey: SESSION_KEY });
       const previous = qc.getQueryData(SESSION_KEY);
-      qc.setQueryData(SESSION_KEY, (old) => old && old.map((l) => (l.id === id ? { ...l, ...data } : l)));
+      qc.setQueryData(SESSION_KEY, (/** @type {any} */ old) => old && old.map((l) => (l.id === id ? { ...l, ...data } : l)));
       return { previous };
     },
     onError: (_err, _vars, ctx) => qc.setQueryData(SESSION_KEY, ctx?.previous),
@@ -75,7 +75,7 @@ export function useLaundrySession({ loadId = null, isNew = false } = {}) {
 
   const create = useMutation({
     mutationFn: (data) => base44.entities.Load.create(data),
-    onSuccess: (created) => qc.setQueryData(SESSION_KEY, (old) => [created, ...(old || [])]),
+    onSuccess: (created) => qc.setQueryData(SESSION_KEY, (/** @type {any} */ old) => [created, ...(old || [])]),
     onSettled: () => qc.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 

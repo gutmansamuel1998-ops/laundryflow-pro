@@ -20,6 +20,7 @@ const rank = (load, now) => {
 
 // Active loads, the one that needs the person soonest first: waiting on them, then by timer end, then
 // loads that were never started.
+/** @param {any} loads @param {number} now @returns {any[]} */
 export function sortByUrgency(loads, now) {
   return (loads || [])
     .filter((l) => l && l.status === "active")
