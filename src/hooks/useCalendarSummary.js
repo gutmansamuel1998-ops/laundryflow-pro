@@ -23,12 +23,16 @@ export function useCalendarSummary() {
 
   const schedules = useQuery({
     queryKey: ["v1-calendar-summary", me.data?.id],
-    queryFn: async () => summarizeCalendar(asItems(await base44.entities.LaundrySchedule.list("-date", 200))),
+    queryFn: async () => {
+      const items = asItems(await base44.entities.LaundrySchedule.list("-date", 200));
+      return { summary: summarizeCalendar(items), hasEntries: items.length > 0 };
+    },
     enabled: !!me.data?.id,
-    staleTime: 60000,
+    // Re-read on every return to Home, so a day just added in the calendar counts at once.
+    staleTime: 0,
   });
 
-  if (me.isError || schedules.isError) return { summary: UNAVAILABLE };
-  if (!me.data || schedules.isLoading) return { summary: LOADING };
-  return { summary: schedules.data || LOADING };
+  if (me.isError || schedules.isError) return { summary: UNAVAILABLE, failed: true };
+  if (!me.data || !schedules.data) return { summary: LOADING, loading: true };
+  return { summary: schedules.data.summary, hasEntries: schedules.data.hasEntries };
 }

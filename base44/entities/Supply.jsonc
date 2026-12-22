@@ -12,6 +12,11 @@
       "description": "Optional description of this supply item (up to 1000 characters)",
       "type": "string"
     },
+    "depletion_alert_sent": {
+      "default": false,
+      "description": "Whether the running-out-soon email has been sent for this low spell",
+      "type": "boolean"
+    },
     "estimated_days_remaining": {
       "description": "Calculated estimate of days until supply runs out",
       "type": "number"

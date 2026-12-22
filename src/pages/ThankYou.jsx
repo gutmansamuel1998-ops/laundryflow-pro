@@ -47,13 +47,6 @@ export default function ThankYou() {
 
           <div className="space-y-2">
             <Button
-              onClick={() => navigate(createPageUrl("Assistant"))}
-              className="w-full rounded-xl"
-            >
-              Explore Premium Features
-            </Button>
-            <Button
-              variant="outline"
               onClick={() => navigate(createPageUrl("Home"))}
               className="w-full rounded-xl"
             >

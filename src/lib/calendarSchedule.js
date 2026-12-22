@@ -122,3 +122,10 @@ export function summarizeCalendar(schedules, now = new Date()) {
     text: list.length === 0 ? "No laundry days scheduled yet." : "No upcoming laundry days.",
   };
 }
+
+// Which weekdays should make Home's attention card say "laundry day". The calendar is what Home shows, so once
+// a person has any calendar entry it decides; the older weekday preference only applies when there are none.
+export function attentionDays({ hasEntries, scheduledToday, preferredDays = [], todayIndex }) {
+  if (hasEntries) return scheduledToday ? [todayIndex] : [];
+  return preferredDays;
+}

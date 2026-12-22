@@ -12,6 +12,7 @@ import AttentionCard from "@/components/home/AttentionCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
+import { attentionDays } from "@/lib/calendarSchedule";
 
 // V1 Home: a single "Needs Your Attention" card built from the existing laundry session and
 // laundry-day preferences. Starting and running laundry lives in the Laundry Session tab.
@@ -21,7 +22,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { load, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
-  const { summary: calendarSummary } = useCalendarSummary();
+  const calendar = useCalendarSummary();
 
   const timedStage = !!load && isTimedPhase(getPhase(load, 0));
   const endMs = timedStage ? getTimer(load, 0)?.endMs : undefined;
@@ -34,9 +35,14 @@ export default function Home() {
     load,
     phase: getPhase(load, now),
     timer: getTimer(load, now),
-    contextLoading: context.daysLoading || context.completedLoading,
-    contextFailed: context.daysFailed || context.completedFailed,
-    preferredDays: context.preferredDays,
+    contextLoading: context.daysLoading || context.completedLoading || !!calendar.loading,
+    contextFailed: context.daysFailed || context.completedFailed || !!calendar.failed,
+    preferredDays: attentionDays({
+      hasEntries: calendar.hasEntries,
+      scheduledToday: calendar.summary.kind === "today",
+      preferredDays: context.preferredDays,
+      todayIndex: new Date().getDay(),
+    }),
     completedToday: context.completedToday,
     todayIndex: new Date().getDay(),
   });
@@ -65,7 +71,7 @@ export default function Home() {
           <AttentionCard attention={attention} onAction={() => navigate(createPageUrl("Session"))} />
         </section>
 
-        <CalendarCard summary={calendarSummary} />
+        <CalendarCard summary={calendar.summary} />
 
         <CarePanel view="all" label="Laundry Care Guide" />
       </div>
