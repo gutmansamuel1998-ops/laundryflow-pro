@@ -322,7 +322,7 @@ export default function Settings() {
                 <div>
                   <Label htmlFor="reminders">Enable laundry reminders</Label>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Get alerts during your preferred times when no loads are active
+                    One email on the morning of each Laundry Calendar day that has its bell on
                   </p>
                 </div>
                 <Switch
