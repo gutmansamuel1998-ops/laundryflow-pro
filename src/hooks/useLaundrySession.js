@@ -82,7 +82,11 @@ export function useLaundrySession() {
       return create.mutateAsync(S.newLoadPayload(minutes, now));
     },
     confirmTransfer: async () => load && apply(S.confirmTransferUpdate(load, Date.now())),
-    startDry: async (minutes, airDry) => load && apply(S.startDryUpdate(load, minutes, airDry, Date.now())),
+    // The clothes came out of the washer still soaking: a short rinse and spin, then the ordinary
+    // wash timer and reminders apply again. Nothing is special-cased downstream.
+    rerinse: async (minutes = S.RERINSE_MINUTES) => load && apply(S.rerinseUpdate(load, minutes, Date.now())),
+    startDry: async (minutes, airDry, fabric) =>
+      load && apply(S.startDryUpdate(load, minutes, airDry, Date.now(), { fabric })),
     confirmDryDone: async () => load && apply(S.confirmDryDoneUpdate(load, Date.now())),
     complete: async () => {
       if (!load) return null;

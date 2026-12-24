@@ -5,8 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, Circle, Trash2, Plus, Bell, BellOff, Truck, PackageCheck } from "lucide-react";
+import { CheckCircle2, Circle, Trash2, Plus, Bell, BellOff, Truck, PackageCheck, CalendarOff, CalendarCheck } from "lucide-react";
 import { ToggleRow } from "@/components/session/ui";
+import {
+  DEFAULT_REMINDER_TIME,
+  LEAD_OPTIONS,
+  describeLead,
+  isSkipped,
+  reminderTimeOf,
+  skipOccurrence,
+  unskipOccurrence,
+} from "@/lib/calendarReminders";
 
 // A pickup on day D counts as collected when the record says so for that same date, so a recurring
 // pickup is cleared one week at a time (see pickupStatus in src/lib/calendarSchedule.js).
@@ -52,6 +61,80 @@ function PickupWindowField({ recordId, value = "", onSave }) {
   );
 }
 
+// The lead time and the day's own time, on a day that already exists. Both save straight away: there
+// is no separate "save" step for an existing session, so the calendar and Home always agree.
+function LeadControls({ schedule, dateKey, onUpdate }) {
+  const lead = schedule.reminder_lead || "none";
+  const time = reminderTimeOf(schedule);
+  const fieldId = `lead-${schedule.id}`;
+  const timeId = `lead-time-${schedule.id}`;
+
+  return (
+    <div className="mt-1 space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={fieldId} className="text-xs text-muted-foreground">
+          Remind me
+        </label>
+        <select
+          id={fieldId}
+          value={lead}
+          onChange={(e) => onUpdate(schedule.id, { reminder_lead: e.target.value })}
+          className="min-h-[44px] rounded-lg border border-border bg-background px-2 text-xs"
+        >
+          {LEAD_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {lead === "hour_before" && (
+          <>
+            <label htmlFor={timeId} className="text-xs text-muted-foreground">
+              at
+            </label>
+            <input
+              id={timeId}
+              type="time"
+              value={time}
+              onChange={(e) => onUpdate(schedule.id, { reminder_time: e.target.value || DEFAULT_REMINDER_TIME })}
+              className="min-h-[44px] rounded-lg border border-border bg-background px-2 text-xs"
+            />
+          </>
+        )}
+      </div>
+      <p className="text-[11px] text-muted-foreground">{describeLead(schedule)}</p>
+      {/* Skipping one week records that date instead of deleting the day, so every other week of a
+          repeating schedule still happens. Only a repeating day can be skipped this way. */}
+      {schedule.recurring && schedule.recurring !== "none" && (
+        <button
+          type="button"
+          onClick={() =>
+            onUpdate(schedule.id, {
+              skipped_dates: isSkipped(schedule, dateKey)
+                ? unskipOccurrence(schedule, dateKey)
+                : skipOccurrence(schedule, dateKey),
+            })
+          }
+          aria-pressed={isSkipped(schedule, dateKey)}
+          className="flex min-h-[44px] items-center gap-1 text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground"
+        >
+          {isSkipped(schedule, dateKey) ? (
+            <>
+              <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              Skipped this week (undo)
+            </>
+          ) : (
+            <>
+              <CalendarOff className="w-3.5 h-3.5" aria-hidden="true" />
+              Skip just this week
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const LOAD_OPTIONS = [
   { value: "everyday_clothes", label: "Everyday Clothes" },
   { value: "towels", label: "Towels" },
@@ -79,6 +162,8 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [pickup, setPickup] = useState(false);
   const [pickupWindow, setPickupWindow] = useState("");
+  const [lead, setLead] = useState("none");
+  const [reminderTime, setReminderTime] = useState(DEFAULT_REMINDER_TIME);
 
   const toggleLoad = (val) =>
     setLoadTypes((prev) => prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]);
@@ -91,12 +176,17 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
     setSaveError("");
     onAdd({
       date: format(day, "yyyy-MM-dd"), label, recurring, load_types: loadTypes, reminder_enabled: reminder, completed: false,
+      // The lead time and the day's own time are saved with the day, so the reminder is rebuilt from
+      // the record on any device instead of living only in this browser.
+      reminder_lead: lead,
+      reminder_time: reminderTime,
       ...(householdCategory ? { household_category: householdCategory } : {}),
       ...(selectedMembers.length > 0 ? { household_members: selectedMembers } : {}),
       ...(pickup ? { pickup: true, ...(pickupWindow.trim() ? { pickup_window: pickupWindow.trim() } : {}) } : {}),
     });
     setLabel(""); setRecurring("none"); setLoadTypes([]); setReminder(true); setAdding(false);
     setHouseholdCategory(""); setSelectedMembers([]); setPickup(false); setPickupWindow("");
+    setLead("none"); setReminderTime(DEFAULT_REMINDER_TIME);
   };
 
   if (!day) return null;
@@ -126,6 +216,15 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                 <p className={`text-sm font-medium ${s.completed ? "line-through text-muted-foreground" : ""}`}>
                   {s.label || "Laundry Day"}
                 </p>
+                {/* Lead-time reminders and skipping one week belong to the day itself. A generated
+                    occurrence writes to the record it came from (_baseId), never to a temporary id. */}
+                {s.reminder_enabled && (
+                  <LeadControls
+                    schedule={{ ...s, id: s._baseId || s.id }}
+                    dateKey={s.date}
+                    onUpdate={onUpdate}
+                  />
+                )}
                 <div className="flex flex-wrap gap-1 mt-1">
                   {(s.load_types || []).map((lt) => (
                     <Badge key={lt} className={`text-[11px] px-1.5 py-0 ${LOAD_COLORS[lt]}`}>
@@ -260,6 +359,41 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                 {reminder ? <Bell className="w-4 h-4 text-primary" aria-hidden="true" /> : <BellOff className="w-4 h-4" aria-hidden="true" />}
               </Button>
             </div>
+
+            {/* Lead time: when the reminder arrives. It is stored on the day, so it survives a
+                refresh and applies on every device. */}
+            <div>
+              <label htmlFor="session-lead" className="text-xs text-muted-foreground mb-1 block">
+                Remind me
+              </label>
+              <Select value={lead} onValueChange={setLead}>
+                <SelectTrigger id="session-lead" className="rounded-xl">
+                  <SelectValue placeholder="Reminder" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LEAD_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {LEAD_OPTIONS.find((o) => o.value === lead)?.hint}
+              </p>
+            </div>
+            {lead === "hour_before" && (
+              <div>
+                <label htmlFor="session-time" className="text-xs text-muted-foreground mb-1 block">
+                  What time is this laundry day?
+                </label>
+                <Input
+                  id="session-time"
+                  type="time"
+                  value={reminderTime}
+                  onChange={(e) => setReminderTime(e.target.value || DEFAULT_REMINDER_TIME)}
+                  className="rounded-xl"
+                />
+              </div>
+            )}
 
             <ToggleRow
               id="session-pickup"

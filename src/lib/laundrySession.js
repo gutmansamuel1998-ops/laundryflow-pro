@@ -483,7 +483,11 @@ export function rerinseLine(load) {
 }
 
 // User starts the dryer timer, or an air-dry check-in timer.
-export function startDryUpdate(load, dryMinutes, airDry, nowMs) {
+//
+// `fabric` is only meaningful when air-drying: it is saved on the record so the check-in length, the
+// reminder wording and the morning "still drying" line all agree, on any device. A machine dry
+// clears it, because it no longer describes anything.
+export function startDryUpdate(load, dryMinutes, airDry, nowMs, { fabric } = {}) {
   const iso = isoAt(nowMs);
   const keep = load?.dry_guidance && load.dry_guidance !== "hang_dry" ? load.dry_guidance : "tumble_medium";
   return {
@@ -491,6 +495,7 @@ export function startDryUpdate(load, dryMinutes, airDry, nowMs) {
     stage_start_time: iso,
     dry_timer_minutes: clampMinutes(dryMinutes),
     dry_guidance: airDry ? "hang_dry" : keep,
+    dry_fabric: airDry ? fabric || load?.dry_fabric || "mixed" : null,
     dry_complete_notified: false,
     idle_notified: false,
     still_wet: false,

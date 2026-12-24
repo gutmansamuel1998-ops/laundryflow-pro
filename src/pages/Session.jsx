@@ -17,7 +17,10 @@ import {
   isTimedPhase,
   nextAction,
   phaseInfo,
+  rerinseLine,
+  shouldOfferRerinse,
 } from "@/lib/laundrySession";
+import { DEFAULT_FABRIC, FABRIC_OPTIONS, fabricDryHint, fabricDryMinutes } from "@/lib/airDryTimes";
 import SessionTimer from "@/components/session/SessionTimer";
 import BubblesCard from "@/components/session/BubblesCard";
 import SockMatch from "@/components/session/SockMatch";
@@ -124,6 +127,9 @@ export default function Session() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [dryMinutes, setDryMinutes] = useState(prefs.defaultDryMinutes);
   const [airDry, setAirDry] = useState(false);
+  // Which fabric is on the rack. Only used while air-drying: it sets a realistic check-in length
+  // (towels take longer than synthetics) instead of one generic default for everything.
+  const [fabric, setFabric] = useState(DEFAULT_FABRIC);
 
   // Air-drying is read from the saved record, so the wording stays right after a refresh or on
   // another device. In the dryer-setup step nothing is saved yet, so the toggle decides.
@@ -154,7 +160,14 @@ export default function Session() {
 
   const chooseAirDry = (on) => {
     setAirDry(on);
-    setDryMinutes(on ? DEFAULTS.airDryMinutes : prefs.defaultDryMinutes);
+    setDryMinutes(on ? fabricDryMinutes(fabric) : prefs.defaultDryMinutes);
+  };
+
+  // Picking a fabric re-suggests the check-in length, unless the person has already typed their own
+  // length (a manual value is theirs to keep, so it is only replaced by an explicit chip tap).
+  const chooseFabric = (next) => {
+    setFabric(next);
+    setDryMinutes(fabricDryMinutes(next));
   };
 
   if (isLoading) {
@@ -217,6 +230,13 @@ export default function Session() {
 
       <BubblesCard headline={line.headline} detail={line.detail} urgent={phase === "wash_elapsed" || phase === "dry_elapsed"} />
 
+      {/* While a re-rinse runs, say so plainly: the person needs to know why the washer is on again. */}
+      {rerinseLine(load) && phase === "wash_running" && (
+        <p role="status" className="rounded-2xl border-2 border-border p-4 text-base">
+          {rerinseLine(load)}
+        </p>
+      )}
+
       {/* Native app only: an optional offer to turn on reminders while a timer is running. */}
       {(phase === "wash_running" || phase === "dry_running") && <ReminderPrompt />}
 
@@ -257,6 +277,13 @@ export default function Session() {
             <BigButton variant="secondary" disabled={pending} onClick={() => act(() => actions.extend(DEFAULTS.extensionMinutes))}>
               Washer is still running: add {DEFAULTS.extensionMinutes} minutes
             </BigButton>
+            {/* A separate, clearly-worded offer: the clothes are out but still soaking. It sends the
+                session back to the wash step with a short cycle, so nothing downstream is special-cased. */}
+            {shouldOfferRerinse(load, phase) && (
+              <BigButton variant="ghost" disabled={pending} onClick={() => act(() => actions.rerinse())}>
+                They came out soaking wet? Re-rinse for 15 minutes
+              </BigButton>
+            )}
           </>
         )}
 
@@ -269,6 +296,19 @@ export default function Session() {
               checked={airDry}
               onChange={chooseAirDry}
             />
+            {airDry && (
+              <div role="group" aria-label="What are you air-drying?" className="space-y-2">
+                <p className="text-base font-semibold">What are you air-drying?</p>
+                <div className="flex flex-wrap gap-2">
+                  {FABRIC_OPTIONS.map((f) => (
+                    <Chip key={f.value} pressed={fabric === f.value} onClick={() => chooseFabric(f.value)}>
+                      {f.label}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground">{fabricDryHint(fabric)}</p>
+              </div>
+            )}
             <MinutesStepper
               id="dry-minutes"
               label={airDry ? "Check back in" : "Dryer length"}
@@ -290,7 +330,7 @@ export default function Session() {
               disabled={pending}
               onClick={() =>
                 act(async () => {
-                  await actions.startDry(dryMinutes, airDry);
+                  await actions.startDry(dryMinutes, airDry, airDry ? fabric : null);
                   if (!airDry) setPrefs({ defaultDryMinutes: dryMinutes }); // remember for next time
                 })
               }
