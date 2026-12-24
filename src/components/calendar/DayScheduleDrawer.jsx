@@ -12,6 +12,46 @@ import { ToggleRow } from "@/components/session/ui";
 // pickup is cleared one week at a time (see pickupStatus in src/lib/calendarSchedule.js).
 const isPickupCollected = (s) => s.pickup === true && s.pickup_collected_on === s.date;
 
+// The pickup time can be set or changed on a day that already exists, so the Home card can always
+// show a time instead of "Time not set". It saves when the field is left or Enter is pressed, and
+// never saves the same value twice.
+function PickupWindowField({ recordId, value = "", onSave }) {
+  const [draft, setDraft] = useState(value || "");
+  const fieldId = `pickup-window-${recordId}`;
+
+  React.useEffect(() => {
+    setDraft(value || "");
+  }, [value]);
+
+  const commit = () => {
+    const next = draft.trim();
+    if (next === (value || "")) return;
+    onSave(next);
+  };
+
+  return (
+    <div className="mt-1 max-w-[16rem]">
+      <label htmlFor={fieldId} className="text-xs text-muted-foreground mb-1 block">
+        Pickup time (optional)
+      </label>
+      <Input
+        id={fieldId}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        placeholder="e.g. 8–10 AM"
+        className="h-11 text-sm"
+      />
+    </div>
+  );
+}
+
 const LOAD_OPTIONS = [
   { value: "everyday_clothes", label: "Everyday Clothes" },
   { value: "towels", label: "Towels" },
@@ -116,21 +156,28 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                 {/* Pickup controls live on the day itself, so a pickup can be added or cleared
                     without deleting the whole session and building it again. */}
                 {s.pickup ? (
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4">
-                    <button
-                      onClick={() => onUpdate(s.id, { pickup_collected_on: isPickupCollected(s) ? "" : s.date })}
-                      aria-pressed={isPickupCollected(s)}
-                      className="flex min-h-[44px] items-center gap-1 text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground"
-                    >
-                      <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      {isPickupCollected(s) ? "Collected (undo)" : "Mark picked up"}
-                    </button>
-                    <button
-                      onClick={() => onUpdate(s.id, { pickup: false, pickup_collected_on: "" })}
-                      className="flex min-h-[44px] items-center text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      Remove pickup
-                    </button>
+                  <div className="mt-1">
+                    <div className="flex flex-wrap items-center gap-x-4">
+                      <button
+                        onClick={() => onUpdate(s.id, { pickup_collected_on: isPickupCollected(s) ? "" : s.date })}
+                        aria-pressed={isPickupCollected(s)}
+                        className="flex min-h-[44px] items-center gap-1 text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        {isPickupCollected(s) ? "Collected (undo)" : "Mark picked up"}
+                      </button>
+                      <button
+                        onClick={() => onUpdate(s.id, { pickup: false, pickup_collected_on: "" })}
+                        className="flex min-h-[44px] items-center text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        Remove pickup
+                      </button>
+                    </div>
+                    <PickupWindowField
+                      recordId={s.id}
+                      value={s.pickup_window}
+                      onSave={(next) => onUpdate(s.id, { pickup_window: next })}
+                    />
                   </div>
                 ) : (
                   <button

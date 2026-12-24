@@ -61,9 +61,16 @@ export default function LaundryCalendar() {
     });
   }, [schedules, month]);
 
+  // Home reads the same days through its own summary query, so any change here also refreshes the
+  // attention card. Without this, a pickup time set here could stay invisible on Home for a minute.
+  const refreshHome = () => queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] });
+
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LaundrySchedule.create(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   // The calendar redraws the moment a day is saved or removed; a failed save restores the old list.
@@ -76,7 +83,10 @@ export default function LaundryCalendar() {
       return { previous };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -88,7 +98,10 @@ export default function LaundryCalendar() {
       return { previous };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   const handleDayClick = (day) => {
@@ -117,6 +130,7 @@ export default function LaundryCalendar() {
         onRefresh={() =>
           Promise.all([
             queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+            queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] }),
             queryClient.invalidateQueries({ queryKey: ["household-members"] }),
             queryClient.invalidateQueries({ queryKey: ["household-categories"] }),
           ])
