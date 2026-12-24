@@ -25,6 +25,23 @@ import { formatSpokenDuration, isAirDry, wasAirDried } from "./laundrySession.js
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+// The pickup's own date and time, written out so the card answers "when is it?" without the person
+// having to open the calendar. Example: "Thursday, December 24 · 8–10 AM". A day with no window
+// saved says "Time not set" instead of leaving a blank that looks like a missing answer.
+export function formatPickupWhen(date, window) {
+  const day = new Date(`${date}T00:00:00`);
+  let dateLabel = "";
+  if (date && !Number.isNaN(day.getTime())) {
+    dateLabel = new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }).format(day);
+  }
+  const timeLabel = window && String(window).trim() ? String(window).trim() : "Time not set";
+  return dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;
+}
+
 const UNAVAILABLE = {
   title: "We can't check your laundry right now.",
   detail: "Check your connection, then open this screen again. Nothing has been changed.",
@@ -121,11 +138,11 @@ export function getAttention({
 
   // A pickup happening today stays on the card until it is marked, so nothing can quietly drop it.
   if (pickup && pickup.kind === "today") {
-    const window = pickup.window ? ` Pickup window: ${pickup.window}.` : "";
     return {
       kind: "pickup_today",
       title: "Laundry pickup today.",
-      detail: `Have your laundry ready where it can be seen.${window}`,
+      detail: "Have your laundry ready where it can be seen.",
+      pickupWhen: formatPickupWhen(pickup.date, pickup.window),
       action: "Mark picked up",
       pickupId: pickup.recordId,
       pickupDate: pickup.date,
@@ -155,11 +172,11 @@ export function getAttention({
   // The heads-up for tomorrow comes last among the reminders: today's information matters more,
   // and tomorrow this same pickup becomes the reminder itself.
   if (pickup && pickup.kind === "tomorrow") {
-    const window = pickup.window ? ` Window: ${pickup.window}.` : "";
     return {
       kind: "pickup_tomorrow",
       title: "Laundry pickup tomorrow.",
-      detail: `A heads-up so you can have it ready.${window}`,
+      detail: "A heads-up so you can have it ready.",
+      pickupWhen: formatPickupWhen(pickup.date, pickup.window),
       action: "View calendar",
     };
   }

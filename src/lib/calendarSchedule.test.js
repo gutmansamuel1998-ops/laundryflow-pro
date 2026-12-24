@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
 import { format, addDays, startOfMonth, endOfMonth } from "date-fns";
-import { expandSchedules, summarizeCalendar } from "./calendarSchedule.js";
+import { expandSchedules, summarizeCalendar, pickupStatus } from "./calendarSchedule.js";
 
 // Thursday, December 3, 2026, local time. Every case is built from local days, so the tests do not
 // depend on the machine's time zone.
@@ -166,4 +166,49 @@ test("a record with an unreadable date is skipped instead of breaking the card",
   const s = summarizeCalendar([{ id: "bad", date: "not-a-date", completed: false }], THURSDAY);
   assert.equal(s.kind, "empty");
   assert.equal(virtual([{ id: "bad", date: "not-a-date", recurring: "weekly" }], december()).length, 0);
+});
+
+// ─── Pickups: today and tomorrow only, cleared one day at a time ─────────────
+
+const pickup = (extra = {}) => ({ id: "p1", date: "2026-12-03", pickup: true, ...extra });
+
+test("a pickup saved for today is reported with its window", () => {
+  const p = pickupStatus([pickup({ pickup_window: "8–10 AM" })], THURSDAY);
+  assert.equal(p.kind, "today");
+  assert.equal(p.date, "2026-12-03");
+  assert.equal(p.window, "8–10 AM");
+  assert.equal(p.recordId, "p1");
+});
+
+test("a pickup saved for tomorrow is a heads-up, not a reminder", () => {
+  const p = pickupStatus([pickup({ date: "2026-12-04" })], THURSDAY);
+  assert.equal(p.kind, "tomorrow");
+  assert.equal(p.date, "2026-12-04");
+});
+
+test("a pickup already marked collected is not chased again", () => {
+  const p = pickupStatus([pickup({ pickup_collected_on: "2026-12-03" })], THURSDAY);
+  assert.equal(p.kind, "none");
+});
+
+test("a collected week of a recurring pickup is cleared without clearing the rest", () => {
+  const saved = [pickup({ recurring: "weekly", pickup_collected_on: "2026-12-03" })];
+  assert.equal(pickupStatus(saved, THURSDAY).kind, "none");
+  // Next week's occurrence is a different day, so it is reported on its own day.
+  assert.equal(pickupStatus(saved, new Date(2026, 11, 10, 12, 0, 0)).kind, "today");
+});
+
+test("a day with reminders switched off sends no pickup reminder", () => {
+  const p = pickupStatus([pickup({ reminder_enabled: false })], THURSDAY);
+  assert.equal(p.kind, "none");
+});
+
+test("a laundry day that is not a pickup never becomes a pickup reminder", () => {
+  assert.equal(pickupStatus([pickup({ pickup: false })], THURSDAY).kind, "none");
+  assert.equal(pickupStatus([], THURSDAY).kind, "none");
+});
+
+test("a pickup that already passed is not chased", () => {
+  const p = pickupStatus([pickup({ date: "2026-12-02" })], THURSDAY);
+  assert.equal(p.kind, "none");
 });
