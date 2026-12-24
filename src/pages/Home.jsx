@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { Moon } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
@@ -8,6 +9,7 @@ import { useHomeContext } from "@/hooks/useHomeContext";
 import { useNow } from "@/hooks/useNow";
 import { getPhase, getTimer, isTimedPhase } from "@/lib/laundrySession";
 import { getAttention } from "@/lib/homeAttention";
+import { morningStillDryingLine } from "@/lib/airDryTimes";
 import AttentionCard from "@/components/home/AttentionCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import CarePanel from "@/components/session/CarePanel";
@@ -22,7 +24,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { load, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
-  const { summary: calendarSummary, pickup } = useCalendarSummary();
+  const { summary: calendarSummary, pickup, week: weekSummary } = useCalendarSummary();
   const markPickupCollected = useMarkPickupCollected();
 
   const timedStage = !!load && isTimedPhase(getPhase(load, 0));
@@ -43,6 +45,10 @@ export default function Home() {
     completedToday: context.completedToday,
     todayIndex: new Date().getDay(),
   });
+
+  // Clothes that went on the rack before today and are still out. Only in the morning, and only
+  // the calm reminder that overnight drying is normal — never a count of hours or a nudge.
+  const morningNote = morningStillDryingLine(load, now);
 
   // The card's one button does whatever its state calls for: finish the laundry, clear the pickup,
   // or open the calendar to look at the day it is reminding about.
@@ -80,9 +86,18 @@ export default function Home() {
             Needs Your Attention
           </h2>
           <AttentionCard attention={attention} onAction={handleAttentionAction} />
+
+          {/* Plain text rather than a live region: nothing has changed, the clothes are simply
+              still out, and that is worth saying once without interrupting. */}
+          {morningNote && (
+            <p className="flex items-start gap-2 rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+              <Moon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{morningNote.detail}</span>
+            </p>
+          )}
         </section>
 
-        <CalendarCard summary={calendarSummary} />
+        <CalendarCard summary={calendarSummary} week={weekSummary} />
 
         <CarePanel view="all" label="Laundry Care Guide" />
       </div>

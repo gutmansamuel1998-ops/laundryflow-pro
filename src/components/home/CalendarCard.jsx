@@ -5,8 +5,12 @@ import { createPageUrl } from "@/utils";
 
 // One card, one target: the whole card opens the existing Laundry Calendar. No nested controls and
 // no scheduling here, so nothing on Home can disagree with the calendar itself.
-export default function CalendarCard({ summary }) {
+export default function CalendarCard({ summary, week }) {
   const text = summary?.text || "Checking your calendar…";
+  const weekText = typeof week === "string" ? week : week?.text;
+  // An empty week ("Nothing scheduled in the next 7 days.") would only repeat the summary line, so
+  // it is left out rather than said twice.
+  const showWeek = !!weekText && !(summary?.kind === "empty" && /^Nothing scheduled/.test(weekText));
 
   return (
     <section aria-labelledby="calendar-card-heading">
@@ -22,6 +26,8 @@ export default function CalendarCard({ summary }) {
           <p role="status" aria-live="polite" className="mt-1 text-base text-muted-foreground">
             {text}
           </p>
+          {/* Ordinary text, not a live region: the week ahead is context, not an announcement. */}
+          {showWeek && <p className="mt-1 text-sm text-muted-foreground">{weekText}</p>}
         </div>
         <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
       </Link>

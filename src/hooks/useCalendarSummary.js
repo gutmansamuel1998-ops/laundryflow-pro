@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { pickupStatus, summarizeCalendar } from "@/lib/calendarSchedule";
+import { weeklySummary } from "@/lib/calendarReminders";
 
 const asItems = (result) => (Array.isArray(result) ? result : result?.items || []);
 
@@ -28,7 +29,13 @@ export function useCalendarSummary() {
     queryKey: ["v1-calendar-summary", me.data?.id],
     queryFn: async () => {
       const list = asItems(await base44.entities.LaundrySchedule.list("-date", 200));
-      return { summary: summarizeCalendar(list), pickup: pickupStatus(list) };
+      // One read answers all three questions, so the card, the pickup reminder and the week ahead
+      // can never disagree about what is on the calendar.
+      return {
+        summary: summarizeCalendar(list),
+        pickup: pickupStatus(list),
+        week: weeklySummary(list),
+      };
     },
     enabled: !!me.data?.id,
     staleTime: 60000,
@@ -36,12 +43,14 @@ export function useCalendarSummary() {
 
   // A failed read reports itself rather than claiming nothing is scheduled. The pickup is left
   // unknown in that case, so Home shows its usual state instead of inventing or dropping a reminder.
-  if (me.isError || schedules.isError) return { summary: UNAVAILABLE, pickup: null, failed: true };
-  if (!me.data || schedules.isLoading) return { summary: LOADING, pickup: null, loading: true };
+  if (me.isError || schedules.isError) return { summary: UNAVAILABLE, pickup: null, week: null, failed: true };
+  if (!me.data || schedules.isLoading) return { summary: LOADING, pickup: null, week: null, loading: true };
 
   return {
     summary: schedules.data?.summary || LOADING,
     pickup: schedules.data?.pickup || null,
+    // No week line is better than an invented one: the card simply shows its usual summary.
+    week: schedules.data?.week || null,
     loading: false,
     failed: false,
   };
