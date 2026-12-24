@@ -65,20 +65,25 @@ test("completing ironing only clears the task and records the date", () => {
   assert.equal((queuePage.match(/ironingDonePatch\(\)/g) || []).length, 1);
 });
 
-test("V1 Home hides the ironing card while the feature stays intact for V2", () => {
-  // Postponed to V2, so Home no longer renders it. The card component, the queue page, its route
-  // and the shared rule all stay in place for when it returns.
-  assert.doesNotMatch(home, /<IroningQueueCard/);
-  assert.doesNotMatch(home, /IroningQueueCard/);
-  assert.doesNotMatch(home, /ironing-queue-items/);
+test("V1 Home shows the ironing card, between the calendar and the care guide", () => {
+  assert.match(home, /<IroningQueueCard \/>/);
 
   const calendar = home.indexOf("<CalendarCard");
+  const ironing = home.indexOf("<IroningQueueCard");
   const care = home.indexOf('label="Laundry Care Guide"');
-  assert.ok(calendar > -1 && care > -1, "the calendar and the care guide are still on Home");
-  assert.ok(calendar < care, "the care guide still follows the calendar");
+  assert.ok(calendar > -1 && ironing > -1 && care > -1, "calendar, ironing and care are all on Home");
+  assert.ok(calendar < ironing, "the ironing card follows the calendar");
+  assert.ok(ironing < care, "the care guide still follows the ironing card");
 
+  // The card component itself is unchanged by being placed on Home.
   assert.match(card, /export default function IroningQueueCard/);
   assert.match(rule, /export function isInIroningQueue/);
+});
+
+test("Home refreshes the same queue cache the queue page writes to", () => {
+  // Without this, marking a garment ironed and pulling to refresh on Home would show a stale count.
+  assert.match(home, /invalidateQueries\(\{ queryKey: IRONING_QUEUE_KEY \}\)/);
+  assert.match(home, /import \{ IRONING_QUEUE_KEY \} from "@\/hooks\/useIroningQueue"/);
 });
 
 test("the Home card navigates and never runs the ironing workflow", () => {
@@ -88,12 +93,14 @@ test("the Home card navigates and never runs the ironing workflow", () => {
 });
 
 test("a failed read is reported instead of an empty queue", () => {
-  const errorBranch = card.slice(card.indexOf("if (isError)"), card.indexOf("const text ="));
+  const errorStart = card.indexOf("if (isError)");
+  const errorBranch = card.slice(errorStart, card.indexOf("const digest ="));
   assert.ok(errorBranch.length > 0, "the card has an error branch");
   assert.match(errorBranch, /couldn&apos;t check your ironing queue/);
-  // The empty-queue wording is only reachable after the error branch has been returned from.
-  assert.doesNotMatch(errorBranch, /ironingQueueStatus/);
-  assert.ok(card.indexOf("if (isError)") < card.indexOf("ironingQueueStatus("));
+  // The empty-queue wording is only reachable after the error branch has been returned from, so the
+  // shared digest that produces it must sit after the branch rather than inside it.
+  assert.doesNotMatch(errorBranch, /ironingDigest\(/);
+  assert.ok(errorStart > -1 && errorStart < card.indexOf("ironingDigest("));
   assert.match(card, /isLoading \?/);
 });
 

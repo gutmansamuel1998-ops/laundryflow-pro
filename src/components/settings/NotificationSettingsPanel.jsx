@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
 import { useNow } from "@/hooks/useNow";
 import { BigButton, OptionGroup, Panel, ToggleRow } from "@/components/session/ui";
 import {
@@ -90,9 +91,15 @@ export default function NotificationSettingsPanel() {
             label={type.label}
             hint={type.hint}
             checked={isTypeOn(settings, type.id)}
-            onChange={(on) =>
-              setNotificationSettings({ types: { [type.id]: on } })
-            }
+            onChange={(on) => {
+              setNotificationSettings({ types: { [type.id]: on } });
+              // The daily ironing digest is emailed by the server, which cannot read a switch stored
+              // on this device, so this one switch is also saved to the account. Best effort: the
+              // local switch is what the app itself obeys, and it applies even if this call fails.
+              if (type.id === "ironing") {
+                base44.auth.updateMe({ ironing_email: on }).catch(() => {});
+              }
+            }}
           />
         ))}
         <OptionGroup

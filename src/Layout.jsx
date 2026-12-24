@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import FeedbackModal from "@/components/FeedbackModal";
 import SessionReminderEngine from "@/components/notifications/SessionReminderEngine";
 import NativeNotificationSync from "@/components/notifications/NativeNotificationSync";
+import IroningReminderEngine from "@/components/notifications/IroningReminderEngine";
 import RouteTransition from "@/components/RouteTransition";
 import PageLoading from "@/components/PageLoading";
 import { createPageUrl } from "@/utils";
@@ -78,6 +79,8 @@ export default function Layout({ children, currentPageName }) {
         Skip to main content
       </a>
       <SessionReminderEngine currentPageName={currentPageName} />
+      {/* Ironing reminders follow the same settings and holds as the session reminders. */}
+      <IroningReminderEngine currentPageName={currentPageName} />
       <NativeNotificationSync />
       <main id="main-content" className="safe-area-pt">
         <Suspense fallback={<PageLoading />}>

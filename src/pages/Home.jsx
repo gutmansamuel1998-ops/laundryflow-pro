@@ -12,6 +12,8 @@ import { getAttention } from "@/lib/homeAttention";
 import { morningStillDryingLine } from "@/lib/airDryTimes";
 import AttentionCard from "@/components/home/AttentionCard";
 import CalendarCard from "@/components/home/CalendarCard";
+import IroningQueueCard from "@/components/home/IroningQueueCard";
+import { IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
 import { useMarkPickupCollected } from "@/hooks/usePickupCollected";
@@ -73,6 +75,9 @@ export default function Home() {
             queryClient.invalidateQueries({ queryKey: ["v1-laundry-days"] }),
             queryClient.invalidateQueries({ queryKey: ["v1-completed-today"] }),
             queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] }),
+            // The same cache entry the queue page writes to, so a pull can never leave a stale
+            // count on Home after something was ironed elsewhere.
+            queryClient.invalidateQueries({ queryKey: IRONING_QUEUE_KEY }),
           ])
         }
       />
@@ -98,6 +103,10 @@ export default function Home() {
         </section>
 
         <CalendarCard summary={calendarSummary} week={weekSummary} />
+
+        {/* What is waiting to be ironed, named rather than counted. The whole card opens the queue,
+            so nothing can be marked done by accident from Home. */}
+        <IroningQueueCard />
 
         <CarePanel view="all" label="Laundry Care Guide" />
       </div>

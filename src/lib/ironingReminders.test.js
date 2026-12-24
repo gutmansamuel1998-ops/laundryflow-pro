@@ -2,13 +2,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  digestDue,
+  hasSeenIroningIds,
   ironingDigest,
   ironingNames,
   ironingReminderText,
+  localDateKey,
   newIroningItemLine,
+  newIroningItemsLine,
   newlyQueued,
   queueIds,
+  readLastDigestDate,
   readSeenIroningIds,
+  writeLastDigestDate,
   writeSeenIroningIds,
 } from "./ironingReminders.js";
 
@@ -88,4 +94,72 @@ test("the remembered ids survive a round trip and a corrupt store is ignored", (
   storage.setItem("lf_ironing_seen_v1", "{not json");
   assert.deepEqual(readSeenIroningIds(storage), []);
   assert.deepEqual(readSeenIroningIds(null), []);
+});
+
+// ─── The daily digest and the first-look seed ────────────────────────────────
+
+const memoryStorage = () => {
+  const map = new Map();
+  return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), map };
+};
+
+test("nothing is waiting, so there is no digest to send", () => {
+  const evening = new Date(2026, 11, 24, 20, 0);
+  assert.equal(digestDue({ lastDate: null, now: evening, count: 0 }), false);
+});
+
+test("the digest waits for its hour, then goes once for the day", () => {
+  const morning = new Date(2026, 11, 24, 8, 59);
+  const later = new Date(2026, 11, 24, 9, 0);
+  assert.equal(digestDue({ lastDate: null, now: morning, count: 2 }), false);
+  assert.equal(digestDue({ lastDate: null, now: later, count: 2 }), true);
+  // Already sent today: a second look in the afternoon says nothing.
+  assert.equal(digestDue({ lastDate: "2026-12-24", now: new Date(2026, 11, 24, 17, 0), count: 2 }), false);
+  // A new day owes a new digest.
+  assert.equal(digestDue({ lastDate: "2026-12-24", now: new Date(2026, 11, 25, 9, 30), count: 2 }), true);
+});
+
+test("the digest date is the person's own day, not UTC", () => {
+  // 23:30 local on the 24th is already the 25th in UTC; the digest must still count as the 24th.
+  assert.equal(localDateKey(new Date(2026, 11, 24, 23, 30)), "2026-12-24");
+});
+
+test("a digest date survives a round trip and a corrupt store is ignored", () => {
+  const storage = memoryStorage();
+  assert.equal(readLastDigestDate(storage), null);
+  writeLastDigestDate("2026-12-24", storage);
+  assert.equal(readLastDigestDate(storage), "2026-12-24");
+  storage.setItem("lf_ironing_digest_v1", "");
+  assert.equal(readLastDigestDate(storage), null);
+  assert.equal(readLastDigestDate(null), null);
+});
+
+test("the first look on a device is told apart from an empty queue", () => {
+  const storage = memoryStorage();
+  // Never looked: nothing stored. This is the seed case, not "the queue is empty".
+  assert.equal(hasSeenIroningIds(storage), false);
+  writeSeenIroningIds([], storage);
+  // Looked, and found nothing waiting.
+  assert.equal(hasSeenIroningIds(storage), true);
+  assert.deepEqual(readSeenIroningIds(storage), []);
+  assert.equal(hasSeenIroningIds(null), false);
+});
+
+test("several garments joining at once are summarised in one line", () => {
+  const line = newIroningItemsLine([
+    item("a", "Blue shirt"),
+    item("b", "Grey trousers"),
+    item("c", "White blouse"),
+    item("d", "Navy skirt"),
+  ]);
+  assert.equal(line.count, 4);
+  assert.match(line.title, /4 items added/);
+  assert.match(line.body, /Blue shirt/);
+  assert.match(line.body, /and 1 more/);
+
+  // One garment reuses the single-item wording rather than a count.
+  const single = newIroningItemsLine([item("a", "Blue shirt")]);
+  assert.equal(single.title, "Added to your ironing queue");
+  assert.equal(newIroningItemsLine([]), null);
+  assert.equal(newIroningItemsLine([{ id: "z", name: "Not queued" }]), null);
 });
