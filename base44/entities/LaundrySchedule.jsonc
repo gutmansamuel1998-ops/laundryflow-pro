@@ -44,6 +44,19 @@
       },
       "type": "array"
     },
+    "pickup": {
+      "default": false,
+      "description": "Whether laundry is collected from this day (a pickup)",
+      "type": "boolean"
+    },
+    "pickup_collected_on": {
+      "description": "Date (YYYY-MM-DD) the pickup was marked collected. A pickup on day D counts as collected when this equals D, so one recurring record can mark each week separately. Empty means not yet collected.",
+      "type": "string"
+    },
+    "pickup_window": {
+      "description": "Optional pickup time window shown in the reminder (e.g. 8\u201310 AM)",
+      "type": "string"
+    },
     "recurring": {
       "default": "none",
       "description": "Recurrence pattern",

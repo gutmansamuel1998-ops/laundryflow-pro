@@ -5,7 +5,7 @@ import { BigButton, Panel } from "@/components/session/ui";
 // state change (e.g. a timer ending) without interrupting what the person is doing.
 export default function AttentionCard({ attention, onAction }) {
   const { kind, title, detail, action } = attention;
-  const prominent = kind === "action" || kind === "scheduled";
+  const prominent = kind === "action" || kind === "scheduled" || kind === "pickup_today";
 
   return (
     <Panel className={prominent ? "space-y-4 border-primary" : "space-y-4"}>

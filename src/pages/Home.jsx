@@ -12,6 +12,7 @@ import AttentionCard from "@/components/home/AttentionCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
+import { useMarkPickupCollected } from "@/hooks/usePickupCollected";
 
 // V1 Home: a single "Needs Your Attention" card built from the existing laundry session and
 // laundry-day preferences. Starting and running laundry lives in the Laundry Session tab.
@@ -21,7 +22,8 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { load, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
-  const { summary: calendarSummary } = useCalendarSummary();
+  const { summary: calendarSummary, pickup } = useCalendarSummary();
+  const markPickupCollected = useMarkPickupCollected();
 
   const timedStage = !!load && isTimedPhase(getPhase(load, 0));
   const endMs = timedStage ? getTimer(load, 0)?.endMs : undefined;
@@ -37,9 +39,24 @@ export default function Home() {
     contextLoading: context.daysLoading || context.completedLoading,
     contextFailed: context.daysFailed || context.completedFailed,
     preferredDays: context.preferredDays,
+    pickup,
     completedToday: context.completedToday,
     todayIndex: new Date().getDay(),
   });
+
+  // The card's one button does whatever its state calls for: finish the laundry, clear the pickup,
+  // or open the calendar to look at the day it is reminding about.
+  const handleAttentionAction = () => {
+    if (attention.kind === "pickup_today") {
+      markPickupCollected.mutate({ recordId: attention.pickupId, date: attention.pickupDate });
+      return;
+    }
+    if (attention.kind === "pickup_tomorrow") {
+      navigate(createPageUrl("LaundryCalendar"));
+      return;
+    }
+    navigate(createPageUrl("Session"));
+  };
 
   return (
     <>
@@ -62,7 +79,7 @@ export default function Home() {
           <h2 id="attention-heading" className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
             Needs Your Attention
           </h2>
-          <AttentionCard attention={attention} onAction={() => navigate(createPageUrl("Session"))} />
+          <AttentionCard attention={attention} onAction={handleAttentionAction} />
         </section>
 
         <CalendarCard summary={calendarSummary} />

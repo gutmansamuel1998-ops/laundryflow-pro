@@ -79,7 +79,9 @@ export function expandSchedules(schedules, window = {}) {
       const key = keyOf(day);
       if (seen.has(key)) return;
       seen.add(key);
-      expanded.push({ ...s, id: `${s.id}-recur-${key}`, date: key, _virtual: true });
+      // _baseId keeps the saved record's id reachable: a generated occurrence has no record of its
+      // own, so anything the person does to it has to be written to the record it came from.
+      expanded.push({ ...s, id: `${s.id}-recur-${key}`, _baseId: s._baseId || s.id, date: key, _virtual: true });
     });
   });
   return expanded;
@@ -121,4 +123,42 @@ export function summarizeCalendar(schedules, now = new Date()) {
     kind: "empty",
     text: list.length === 0 ? "No laundry days scheduled yet." : "No upcoming laundry days.",
   };
+}
+
+// Pickup reminders, read from the same saved days the calendar draws.
+//
+// A pickup on day D counts as collected when the record's pickup_collected_on is exactly D, so a
+// recurring pickup is cleared one week at a time instead of all at once, and a one-time pickup
+// simply sets the field to its own date. Days with reminders switched off are left out, so the
+// existing bell on the day governs pickups too and there is no second switch to keep in step.
+//
+// Only today and tomorrow are reported: the heads-up belongs to the day before, and the reminder
+// belongs to the day itself. A pickup that has already passed is not chased.
+export function pickupStatus(schedules, now = new Date()) {
+  const today = startOfDay(now);
+  const tomorrow = addDays(today, 1);
+  const list = Array.isArray(schedules) ? schedules : [];
+
+  const pickups = expandSchedules(list, { from: today, to: addDays(today, 2) })
+    .filter((s) => s.pickup === true && s.reminder_enabled !== false)
+    .filter((s) => s.pickup_collected_on !== s.date)
+    .map((s) => ({
+      recordId: s._baseId || s.id,
+      date: s.date,
+      window: s.pickup_window || "",
+      label: s.label || "",
+      day: dayOf(s),
+    }))
+    .filter((p) => !Number.isNaN(p.day.getTime()))
+    .sort((a, b) => a.day.getTime() - b.day.getTime());
+
+  const describe = (p) => ({ recordId: p.recordId, date: p.date, window: p.window, label: p.label });
+
+  const onTheDay = pickups.find((p) => isSameDay(p.day, today));
+  if (onTheDay) return { kind: "today", ...describe(onTheDay) };
+
+  const dayBefore = pickups.find((p) => isSameDay(p.day, tomorrow));
+  if (dayBefore) return { kind: "tomorrow", ...describe(dayBefore) };
+
+  return { kind: "none" };
 }

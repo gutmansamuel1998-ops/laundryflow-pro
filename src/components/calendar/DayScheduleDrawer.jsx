@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, Circle, Trash2, Plus, Bell, BellOff } from "lucide-react";
+import { CheckCircle2, Circle, Trash2, Plus, Bell, BellOff, Truck, PackageCheck } from "lucide-react";
+import { ToggleRow } from "@/components/session/ui";
+
+// A pickup on day D counts as collected when the record says so for that same date, so a recurring
+// pickup is cleared one week at a time (see pickupStatus in src/lib/calendarSchedule.js).
+const isPickupCollected = (s) => s.pickup === true && s.pickup_collected_on === s.date;
 
 const LOAD_OPTIONS = [
   { value: "everyday_clothes", label: "Everyday Clothes" },
@@ -32,6 +37,8 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
   const [saveError, setSaveError] = useState("");
   const [householdCategory, setHouseholdCategory] = useState("");
   const [selectedMembers, setSelectedMembers] = useState([]);
+  const [pickup, setPickup] = useState(false);
+  const [pickupWindow, setPickupWindow] = useState("");
 
   const toggleLoad = (val) =>
     setLoadTypes((prev) => prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]);
@@ -46,9 +53,10 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
       date: format(day, "yyyy-MM-dd"), label, recurring, load_types: loadTypes, reminder_enabled: reminder, completed: false,
       ...(householdCategory ? { household_category: householdCategory } : {}),
       ...(selectedMembers.length > 0 ? { household_members: selectedMembers } : {}),
+      ...(pickup ? { pickup: true, ...(pickupWindow.trim() ? { pickup_window: pickupWindow.trim() } : {}) } : {}),
     });
     setLabel(""); setRecurring("none"); setLoadTypes([]); setReminder(true); setAdding(false);
-    setHouseholdCategory(""); setSelectedMembers([]);
+    setHouseholdCategory(""); setSelectedMembers([]); setPickup(false); setPickupWindow("");
   };
 
   if (!day) return null;
@@ -93,10 +101,46 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                   {(s.household_members || []).map((m) => (
                     <Badge key={m} variant="outline" className="text-[11px] px-1.5 py-0">👤 {m}</Badge>
                   ))}
+                  {s.pickup && (
+                    <Badge className="text-[11px] px-1.5 py-0 gap-1 bg-amber-100 text-amber-900">
+                      <Truck className="w-3 h-3" aria-hidden="true" />
+                      Pickup{s.pickup_window ? ` · ${s.pickup_window}` : ""}
+                      {isPickupCollected(s) ? " · collected" : ""}
+                    </Badge>
+                  )}
                   {s.reminder_enabled
                     ? <Bell className="w-3 h-3 text-primary ml-1 mt-0.5" />
                     : <BellOff className="w-3 h-3 text-muted-foreground ml-1 mt-0.5" />}
                 </div>
+
+                {/* Pickup controls live on the day itself, so a pickup can be added or cleared
+                    without deleting the whole session and building it again. */}
+                {s.pickup ? (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                    <button
+                      onClick={() => onUpdate(s.id, { pickup_collected_on: isPickupCollected(s) ? "" : s.date })}
+                      aria-pressed={isPickupCollected(s)}
+                      className="flex min-h-[44px] items-center gap-1 text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground"
+                    >
+                      <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      {isPickupCollected(s) ? "Collected (undo)" : "Mark picked up"}
+                    </button>
+                    <button
+                      onClick={() => onUpdate(s.id, { pickup: false, pickup_collected_on: "" })}
+                      className="flex min-h-[44px] items-center text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      Remove pickup
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => onUpdate(s.id, { pickup: true })}
+                    className="mt-1 flex min-h-[44px] items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+                    Add laundry pickup
+                  </button>
+                )}
               </div>
               <button
                 onClick={() => onDelete(s.id)}
@@ -169,6 +213,28 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
                 {reminder ? <Bell className="w-4 h-4 text-primary" aria-hidden="true" /> : <BellOff className="w-4 h-4" aria-hidden="true" />}
               </Button>
             </div>
+
+            <ToggleRow
+              id="session-pickup"
+              label="Laundry pickup this day"
+              hint="Reminds you the day before and on the day"
+              checked={pickup}
+              onChange={setPickup}
+            />
+            {pickup && (
+              <div>
+                <label htmlFor="pickup-window" className="text-xs text-muted-foreground mb-1 block">
+                  Pickup window (optional)
+                </label>
+                <Input
+                  id="pickup-window"
+                  placeholder="e.g. 8–10 AM"
+                  value={pickupWindow}
+                  onChange={(e) => setPickupWindow(e.target.value)}
+                  className="rounded-xl"
+                />
+              </div>
+            )}
             {isFamily && householdCategoryOptions.length > 0 && (
               <div>
                 <label htmlFor="household-category" className="text-xs text-muted-foreground mb-1 block">Household category (optional)</label>
@@ -208,7 +274,7 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
             )}
             <div className="flex gap-2">
               <Button className="flex-1 rounded-xl" onClick={handleAdd}>Save</Button>
-              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => { setAdding(false); setSaveError(""); }}>Cancel</Button>
+              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => { setAdding(false); setSaveError(""); setPickup(false); setPickupWindow(""); }}>Cancel</Button>
             </div>
           </div>
         ) : (
