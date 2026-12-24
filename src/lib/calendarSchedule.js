@@ -27,6 +27,14 @@ function dayOf(record) {
 
 const keyOf = (date) => format(date, "yyyy-MM-dd");
 
+// Dates the person skipped for one repeating day. Kept here as a plain read of the stored field so
+// this module needs no import from the reminder module (which imports this one).
+function skippedOf(record) {
+  const list = (record && record.skipped_dates) || [];
+  if (!Array.isArray(list)) return [];
+  return list.filter((d) => typeof d === "string");
+}
+
 // Every occurrence of one recurring day inside [from, to], excluding the saved day itself.
 // The first occurrence is found by counting whole steps from the saved date, so a pattern saved
 // years ago still lands on the right dates without walking every step in between. Weeks move by
@@ -64,6 +72,9 @@ function occurrencesWithin(record, from, to) {
 
 // Turn saved days into the entries a view needs: the records themselves plus temporary entries for
 // their recurrence inside the window. Nothing is written back, and no date appears twice.
+//
+// A date listed in a record's `skipped_dates` is left out of the result entirely: skipping one week
+// of a repeating day hides that week without touching the record or any other week.
 export function expandSchedules(schedules, window = {}) {
   const list = Array.isArray(schedules) ? schedules : [];
   const from = window.from || startOfDay(new Date());
@@ -84,7 +95,8 @@ export function expandSchedules(schedules, window = {}) {
       expanded.push({ ...s, id: `${s.id}-recur-${key}`, _baseId: s._baseId || s.id, date: key, _virtual: true });
     });
   });
-  return expanded;
+
+  return expanded.filter((s) => !skippedOf(s).includes(s.date));
 }
 
 // One calm sentence for the Home card. Never claims a day exists when none does, and never hides a

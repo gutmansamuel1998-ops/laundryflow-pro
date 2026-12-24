@@ -167,7 +167,7 @@ test("no five-minute warning for timers of five minutes or less", () => {
   assert.equal(run(load, T0 + 1000, "standard").notify, null);
 });
 
-test("persistent level nudges every 3 minutes after expiry, capped", () => {
+test("persistent level nudges every 3 minutes at first, then widens, and is capped", () => {
   const load = withId(L.newLoadPayload(30, T0));
   const base = ["five_min", "one_min", "done"];
   const n1 = run(load, T0 + min(30) + min(3), "persistent", base);
@@ -175,22 +175,27 @@ test("persistent level nudges every 3 minutes after expiry, capped", () => {
   const n2 = run(load, T0 + min(30) + min(6), "persistent", [...base, "nudge_1"]);
   assert.equal(n2.notify.id, "nudge_2");
   const capped = run(load, T0 + min(30) + min(3000), "persistent", base);
-  assert.equal(capped.markFired.at(-1), "nudge_12");
+  assert.equal(capped.markFired.at(-1), `nudge_${L.IDLE_LADDER.persistent.length}`);
 });
 
-test("standard level nudges every 10 minutes, at most 3", () => {
+test("standard level escalates at 10, 30 and 60 minutes, at most 3", () => {
   const load = withId(L.newLoadPayload(30, T0));
-  assert.equal(run(load, T0 + min(30) + min(9), "standard", ["done", "five_min", "one_min"]).notify, null);
-  assert.equal(run(load, T0 + min(30) + min(10), "standard", ["done", "five_min", "one_min"]).notify.id, "nudge_1");
-  const far = run(load, T0 + min(30) + min(1000), "standard", ["done", "five_min", "one_min"]);
+  const fired = ["done", "five_min", "one_min"];
+  assert.equal(run(load, T0 + min(30) + min(9), "standard", fired).notify, null);
+  assert.equal(run(load, T0 + min(30) + min(10), "standard", fired).notify.id, "nudge_1");
+  // The second gap is longer than the first: 20 more minutes, not another 10.
+  assert.equal(run(load, T0 + min(30) + min(29), "standard", fired).notify.id, "nudge_1");
+  assert.equal(run(load, T0 + min(30) + min(30), "standard", fired).notify.id, "nudge_2");
+  assert.equal(run(load, T0 + min(30) + min(60), "standard", fired).notify.id, "nudge_3");
+  const far = run(load, T0 + min(30) + min(1000), "standard", fired);
   assert.equal(far.markFired.at(-1), "nudge_3");
 });
 
 test("catch-up after a long absence shows only the most recent reminder", () => {
   const load = withId(L.newLoadPayload(30, T0));
   const r = run(load, T0 + min(30) + min(25), "standard");
-  assert.equal(r.notify.id, "nudge_2");
-  assert.ok(r.markFired.includes("done") && r.markFired.includes("nudge_1"));
+  assert.equal(r.notify.id, "nudge_1"); // 10 minutes has passed, 30 has not
+  assert.ok(r.markFired.includes("done"));
   assert.ok(r.markFired.includes("five_min")); // stale warnings are marked, not shown
 });
 
@@ -235,7 +240,7 @@ test("the air-dry check-in asks the user to look, and never claims the clothes a
 
 test("air-dry follow-ups never claim the clothes are ready to put away", () => {
   const load = airDryLoad();
-  const n1 = run(load, T0 + min(130), "standard", ["done"]);
+  const n1 = run(load, T0 + min(150), "standard", ["done"]);
   assert.equal(n1.notify.id, "nudge_1");
   assert.match(n1.notify.body, /check/i);
   assert.doesNotMatch(n1.notify.body, /ready to put away|finished|fold/i);
@@ -250,13 +255,25 @@ test("machine-dryer reminders are unchanged", () => {
   assert.equal(done.notify.body, "Time to put your clothes away!");
 });
 
-test("air-dry reminders respect the reminder level and fire only once", () => {
+test("air-dry reminders respect the reminder level and fire the check-in once", () => {
   const load = airDryLoad();
   assert.equal(run(load, T0 + min(120), "off").notify, null);
   assert.equal(run(load, T0 + min(120), "minimal").notify.id, "done");
   const first = run(load, T0 + min(120), "standard");
   assert.equal(first.notify.id, "done");
   assert.equal(run(load, T0 + min(121), "standard", first.markFired).notify, null);
+});
+
+test("air-dry check-ins keep returning until the clothes are marked done", () => {
+  const load = airDryLoad();
+  // The check-in, then a follow-up at 30, 60 and 90 minutes past it: an air-dry reminder is not a
+  // single one-shot flag.
+  assert.equal(run(load, T0 + min(150), "standard", ["done"]).notify.id, "nudge_1");
+  assert.equal(run(load, T0 + min(180), "standard", ["done", "nudge_1"]).notify.id, "nudge_2");
+  assert.equal(run(load, T0 + min(210), "standard", ["done", "nudge_1", "nudge_2"]).notify.id, "nudge_3");
+  // Marking them done ends the whole series.
+  const finished = { ...load, ...L.completeUpdate(load, T0 + min(200)) };
+  assert.equal(run(finished, T0 + min(400), "standard").notify, null);
 });
 
 test("an air-dry load with no usable timer produces no reminders", () => {

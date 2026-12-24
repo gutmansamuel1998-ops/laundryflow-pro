@@ -72,6 +72,27 @@
       "default": true,
       "description": "Whether to show a reminder for this day",
       "type": "boolean"
+    },
+    "reminder_lead": {
+      "default": "none",
+      "description": "When the lead-time reminder arrives: none, the night before, or an hour before reminder_time",
+      "enum": [
+        "none",
+        "night_before",
+        "hour_before"
+      ],
+      "type": "string"
+    },
+    "reminder_time": {
+      "description": "The time of day this laundry day is planned for (HH:MM). Used by the hour-before reminder and shown on the day.",
+      "type": "string"
+    },
+    "skipped_dates": {
+      "description": "Individual dates (YYYY-MM-DD) skipped for this repeating day. Skipping one week records that date here instead of deleting the record, so every other week still happens.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "required": [

@@ -75,12 +75,17 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
   // `owner` is a stable id for the signed-in person. Reminders on the device belong to one person: when the
   // person changes (or the previous owner cannot be proven), every reminder we scheduled is cancelled before the
   // new person's are scheduled, so one person's laundry never alerts on another person's sign-in.
-  async function reconcile({ load, prefs, nowMs, owner }) {
+  //
+  // `settings` (notification types, repeats, quiet hours) and `snoozed` are passed through to the planner.
+  // A snooze cancels what is already scheduled and schedules nothing new; when it ends the next sync
+  // rebuilds the ordinary plan, so nothing is lost.
+  async function reconcile({ load, prefs, nowMs, owner, settings, snoozed = false }) {
     if (!adapter || !adapter.isNative()) return { skipped: "not_native", scheduled: 0, cancelled: 0 };
 
     const permission = await adapter.getPermission();
-    const wanted = !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
-    const plan = wanted ? planNotifications({ load, level: prefs.reminderLevel, now: nowMs }) : [];
+    const wanted =
+      !snoozed && !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
+    const plan = wanted ? planNotifications({ load, level: prefs.reminderLevel, now: nowMs, settings, snoozed }) : [];
     const desired = new Map(plan.map((p) => [p.id, p]));
 
     let tracked = readTracked();

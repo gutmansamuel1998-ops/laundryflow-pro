@@ -26,8 +26,74 @@ export const LIMITS = { min: 1, max: 720 };
 
 export const REMINDER_LEVELS = ["off", "minimal", "standard", "persistent"];
 
-export const NUDGE_INTERVAL_MINUTES = { standard: 10, persistent: 3 };
-export const NUDGE_MAX = { standard: 3, persistent: 12 };
+// ─── Follow-up ladders ────────────────────────────────────────────────────────
+//
+// How long after a timer ends each follow-up arrives, in minutes. The nudge is never evenly spaced:
+// the first comes quickly (the clothes are definitely still sitting there), then the gaps widen, so
+// the reminder stays present without becoming noise.
+//
+// `repeat` comes from the notification settings:
+//   "once"       -> no follow-ups at all; the timer ending is the only reminder.
+//   "few"        -> the ordinary ladder.
+//   "until_done" -> the long ladder, so a reminder is never a single one-shot flag.
+//
+// Standard was previously an evenly spaced ladder that stopped at 30 minutes; the requested shape is
+// an escalating one at 10, 30 and 60 minutes, which is what the ordinary ladder now is.
+export const IDLE_LADDER = {
+  standard: [10, 30, 60],
+  persistent: [3, 6, 10, 15, 20, 30, 45, 60],
+};
+
+export const IDLE_LADDER_LONG = {
+  standard: [10, 30, 60, 120, 180, 240, 360, 480],
+  persistent: [3, 6, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480],
+};
+
+// Air-dry check-ins are estimates of fabric, not machine cycles, so they are spaced in longer steps
+// and keep returning until the person marks the clothes done.
+export const AIR_DRY_LADDER = {
+  standard: [30, 60, 90, 120],
+  persistent: [15, 30, 45, 60, 90, 120],
+};
+
+export const AIR_DRY_LADDER_LONG = {
+  standard: [30, 60, 90, 120, 180, 240, 300, 360],
+  persistent: [15, 30, 45, 60, 90, 120, 180, 240, 300, 360],
+};
+
+export function idleLadder(level, repeat = "few") {
+  if (repeat === "once") return [];
+  const table = repeat === "until_done" ? IDLE_LADDER_LONG : IDLE_LADDER;
+  return table[level] || [];
+}
+
+export function airDryLadder(level, repeat = "few") {
+  if (repeat === "once") return [];
+  const table = repeat === "until_done" ? AIR_DRY_LADDER_LONG : AIR_DRY_LADDER;
+  return table[level] || [];
+}
+
+// How many follow-ups of a ladder are due for a timer that ended `overdueMs` ago.
+export function nudgesDue(ladder, overdueMs) {
+  if (!Array.isArray(ladder) || !(overdueMs > 0)) return 0;
+  let k = 0;
+  while (k < ladder.length && ladder[k] * MINUTE <= overdueMs) k += 1;
+  return k;
+}
+
+// ─── A washer that left the clothes soaking wet ───────────────────────────────
+//
+// Nothing can detect wetness, so the app never claims to. The person tells it, from the step where
+// they have just opened the washer. A re-rinse runs the shortest useful cycle and puts the session
+// back into the wash step, so the ordinary timer and reminders pick it up again with no special case.
+export const RERINSE_MINUTES = 15;
+
+export const STILL_WET_WARNING = {
+  title: "Still wet?",
+  detail:
+    "If the clothes came out soaking rather than damp, a rinse and spin usually fixes it. You can also carry on and let the dryer handle it.",
+  action: `Re-rinse for ${RERINSE_MINUTES} minutes`,
+};
 
 export function clampMinutes(value, min = LIMITS.min, max = LIMITS.max) {
   const n = Math.round(Number(value));
@@ -283,16 +349,18 @@ function eventCopy(id, load) {
 // Decide which reminder (if any) is due. `fired` is the list of event ids already handled for
 // this stage. Catch-up rule: if several are due at once (e.g. the user returns after a long
 // absence), all are marked fired but only the most recent one is shown, so users are never spammed.
-export function getDueEvents({ load, now, level, fired = [] }) {
+// `repeat` comes from the notification settings and only changes how long the follow-ups keep coming.
+export function getDueEvents({ load, now, level, fired = [], repeat = "few" }) {
   const result = { notify: null, markFired: [] };
   if (!load || !level || level === "off") return result;
   const timer = getTimer(load, now);
   if (!timer) return result;
 
   const handled = new Set(fired);
+  const airDry = isAirDry(load);
   // Air-dry check-ins are long, so a countdown makes no sense: they get the check-in and follow-ups
   // only. This matches the native planner exactly (see notificationPlan.js).
-  const warnings = (level === "standard" || level === "persistent") && !isAirDry(load);
+  const warnings = (level === "standard" || level === "persistent") && !airDry;
 
   const early = [];
   if (warnings && timer.durationMs > 5 * MINUTE && timer.remainingMs <= 5 * MINUTE) early.push("five_min");
@@ -301,11 +369,9 @@ export function getDueEvents({ load, now, level, fired = [] }) {
   const late = [];
   if (timer.elapsed) {
     late.push("done");
-    const every = NUDGE_INTERVAL_MINUTES[level];
-    if (every) {
-      const k = Math.min(NUDGE_MAX[level], Math.floor(timer.overdueMs / (every * MINUTE)));
-      for (let i = 1; i <= k; i += 1) late.push(`nudge_${i}`);
-    }
+    const ladder = airDry ? airDryLadder(level, repeat) : idleLadder(level, repeat);
+    const k = nudgesDue(ladder, timer.overdueMs);
+    for (let i = 1; i <= k; i += 1) late.push(`nudge_${i}`);
   }
 
   // Once the timer is up, early warnings are stale: mark them handled without showing them.
@@ -351,6 +417,7 @@ export function newLoadPayload(washMinutes, nowMs) {
     wash_complete_notified: false,
     dry_complete_notified: false,
     idle_notified: false,
+    still_wet: false,
     state_history: [{ state: "washing", entered_at: iso }],
   };
 }
@@ -365,6 +432,7 @@ export function startWashUpdate(load, washMinutes, nowMs) {
     wash_timer_minutes: clampMinutes(washMinutes),
     wash_complete_notified: false,
     idle_notified: false,
+    still_wet: false,
     state_history: withHistory(load, "washing", iso),
   };
 }
@@ -376,8 +444,42 @@ export function confirmTransferUpdate(load, nowMs) {
     current_state: "wash_finished",
     stage_start_time: iso,
     idle_notified: false,
+    // The washer step is over, so any "still wet" report has been dealt with.
+    still_wet: false,
     state_history: withHistory(load, "wash_finished", iso),
   };
+}
+
+// The clothes came out of the washer soaking wet: run a short rinse and spin and go back to the wash
+// step, so the ordinary timer, reminders and follow-ups all apply again with no special case.
+export function rerinseUpdate(load, minutes = RERINSE_MINUTES, nowMs = Date.now()) {
+  const iso = isoAt(nowMs);
+  return {
+    current_state: "washing",
+    status: "active",
+    stage_start_time: iso,
+    wash_timer_minutes: clampMinutes(minutes),
+    wash_complete_notified: false,
+    idle_notified: false,
+    still_wet: true,
+    rerinse_count: (Number(load?.rerinse_count) || 0) + 1,
+    state_history: withHistory(load, "washing", iso),
+  };
+}
+
+// Whether the session should offer a re-rinse right now: the washer step has just ended and the
+// person has not already told us the clothes are wet.
+export function shouldOfferRerinse(load, phase) {
+  return !!load && phase === "wash_elapsed" && load.still_wet !== true;
+}
+
+// A short, non-alarming line for the session screen while a re-rinse is running.
+export function rerinseLine(load) {
+  if (!load || load.still_wet !== true) return null;
+  const count = Number(load.rerinse_count) || 1;
+  return count > 1
+    ? `Re-rinsing again (${count} times so far). If it is still soaking, the machine may need a service.`
+    : "Re-rinsing. This is a short cycle — the usual timer and reminders apply.";
 }
 
 // User starts the dryer timer, or an air-dry check-in timer.
@@ -391,6 +493,7 @@ export function startDryUpdate(load, dryMinutes, airDry, nowMs) {
     dry_guidance: airDry ? "hang_dry" : keep,
     dry_complete_notified: false,
     idle_notified: false,
+    still_wet: false,
     state_history: withHistory(load, "drying", iso),
   };
 }

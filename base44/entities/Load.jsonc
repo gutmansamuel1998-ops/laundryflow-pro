@@ -25,6 +25,20 @@
       "description": "Whether dry complete email has been sent",
       "type": "boolean"
     },
+    "dry_fabric": {
+      "description": "Fabric chosen for an air-drying check-in, which decides how long the check-in timer is (see src/lib/airDryTimes.js)",
+      "enum": [
+        "cotton",
+        "synthetics",
+        "delicates",
+        "denim",
+        "towels",
+        "bedding",
+        "wool",
+        "mixed"
+      ],
+      "type": "string"
+    },
     "dry_guidance": {
       "description": "Recommended drying method",
       "enum": [
@@ -81,6 +95,11 @@
       "description": "Optional notes about this load",
       "type": "string"
     },
+    "rerinse_count": {
+      "default": 0,
+      "description": "How many times the person asked for a re-rinse because the clothes came out of the washer still soaking",
+      "type": "number"
+    },
     "stage_start_time": {
       "description": "When the current stage started",
       "format": "date-time",
@@ -110,6 +129,11 @@
         "abandoned"
       ],
       "type": "string"
+    },
+    "still_wet": {
+      "default": false,
+      "description": "The person reported the clothes came out of the washer still soaking, and a re-rinse is running",
+      "type": "boolean"
     },
     "wash_complete_notified": {
       "default": false,
