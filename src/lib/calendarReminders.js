@@ -131,7 +131,10 @@ export function weeklySummary(schedules, now = new Date()) {
   const days = expandSchedules(schedules, { from: today, to })
     .filter((s) => {
       const day = localDate(s.date);
-      return !Number.isNaN(day.getTime()) && !isAfter(today, day);
+      if (Number.isNaN(day.getTime())) return false;
+      // expandSchedules always keeps the saved record itself, so a day saved three weeks out would
+      // otherwise be counted as "this week". Keep only today through the seventh day.
+      return !isAfter(today, day) && !isAfter(day, to);
     })
     .map((s) => ({
       date: s.date,

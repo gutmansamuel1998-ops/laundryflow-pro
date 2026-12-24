@@ -27,15 +27,15 @@ function defaultStorage() {
 }
 
 export function createSnoozeStore({ storage = defaultStorage() } = {}) {
-  const read = () => {
+  // Deadlines are pruned against the same clock the caller asks with, so a query about a given
+  // moment never answers from a differently-pruned map. A stale entry is dropped, so one can never
+  // silence a reminder forever if the clock was wrong when it was written.
+  const read = (nowMs = Date.now()) => {
     try {
       const raw = storage && storage.getItem(KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-      // Only keep deadlines that are still in the future, so a stale entry can never silence a
-      // reminder forever if the clock was wrong when it was written.
-      const now = Date.now();
-      return Object.fromEntries(Object.entries(parsed).filter(([, until]) => Number(until) > now));
+      return Object.fromEntries(Object.entries(parsed).filter(([, until]) => Number(until) > nowMs));
     } catch {
       return {};
     }
@@ -52,7 +52,7 @@ export function createSnoozeStore({ storage = defaultStorage() } = {}) {
   // Hold one scope (a type id, or SNOOZE_ALL) until `minutes` from `nowMs`.
   const snooze = (scope, minutes, nowMs = Date.now()) => {
     const span = Math.max(1, Math.round(Number(minutes) || 0));
-    const map = read();
+    const map = read(nowMs);
     map[scope] = nowMs + span * 60000;
     write(map);
     return map[scope];
@@ -60,7 +60,7 @@ export function createSnoozeStore({ storage = defaultStorage() } = {}) {
 
   // The deadline for one scope, or null. Does not consider SNOOZE_ALL — see isSnoozed for that.
   const until = (scope, nowMs = Date.now()) => {
-    const map = read();
+    const map = read(nowMs);
     const at = Number(map[scope]);
     return Number.isFinite(at) && at > nowMs ? at : null;
   };
@@ -71,8 +71,8 @@ export function createSnoozeStore({ storage = defaultStorage() } = {}) {
     snoozeAll: (minutes, nowMs = Date.now()) => snooze(SNOOZE_ALL, minutes, nowMs),
     until,
 
-    clear(scope) {
-      const map = read();
+    clear(scope, nowMs = Date.now()) {
+      const map = read(nowMs);
       delete map[scope];
       write(map);
     },
@@ -97,7 +97,7 @@ export function createSnoozeStore({ storage = defaultStorage() } = {}) {
 
     // Every active hold, for the settings screen.
     active(nowMs = Date.now()) {
-      const map = read();
+      const map = read(nowMs);
       return Object.entries(map)
         .map(([scope, untilMs]) => ({ scope, until: Number(untilMs) }))
         .filter((s) => s.until > nowMs)
