@@ -30,6 +30,12 @@
       "description": "Optional label for this session (e.g. 'Bedding day', 'Quick wash')",
       "type": "string"
     },
+    "load_count": {
+      "description": "How many loads you plan for this day (optional). Empty means you have not decided, which is a complete answer \u2014 nothing else in the app requires it.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
+    },
     "load_types": {
       "description": "Types of loads planned for this day",
       "items": {

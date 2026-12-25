@@ -80,6 +80,13 @@
       "description": "Whether idle alert email has been sent",
       "type": "boolean"
     },
+    "load_index": {
+      "default": 1,
+      "description": "Which load of the plan this is (1 for the first). Only meaningful when planned_loads is set; a session with no plan is the first load.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
+    },
     "load_type": {
       "description": "Type of laundry load",
       "enum": [
@@ -94,6 +101,12 @@
     "notes": {
       "description": "Optional notes about this load",
       "type": "string"
+    },
+    "planned_loads": {
+      "description": "How many loads the person plans to do (optional). Empty means they did not say, which is a complete answer \u2014 nothing in the app requires it.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
     },
     "rerinse_count": {
       "default": 0,

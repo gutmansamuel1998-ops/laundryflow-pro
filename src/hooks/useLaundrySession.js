@@ -76,10 +76,12 @@ export function useLaundrySession() {
 
   const liveActions = {
     // Start the washer timer. Reuses a never-started legacy load, otherwise creates a new one.
-    startWash: async (minutes) => {
+    // `plan` is optional ({ planned_loads, load_index }): saying how many loads you plan is never
+    // required, and leaving it out saves a record with no plan fields at all.
+    startWash: async (minutes, plan) => {
       const now = Date.now();
-      if (load) return apply(S.startWashUpdate(load, minutes, now));
-      return create.mutateAsync(S.newLoadPayload(minutes, now));
+      if (load) return apply(S.startWashUpdate(load, minutes, now, plan));
+      return create.mutateAsync(S.newLoadPayload(minutes, now, plan));
     },
     confirmTransfer: async () => load && apply(S.confirmTransferUpdate(load, Date.now())),
     // The clothes came out of the washer still soaking: a short rinse and spin, then the ordinary

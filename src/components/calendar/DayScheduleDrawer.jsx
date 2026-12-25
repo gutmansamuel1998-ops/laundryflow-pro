@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, Circle, Trash2, Plus, Bell, BellOff, Truck, PackageCheck, CalendarOff, CalendarCheck } from "lucide-react";
 import { ToggleRow } from "@/components/session/ui";
+import LoadCountField from "@/components/laundry/LoadCountField";
+import { countLabel, parseLoadCount } from "@/lib/loadPlan";
 import {
   DEFAULT_REMINDER_TIME,
   LEAD_OPTIONS,
@@ -155,6 +157,9 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
   const [label, setLabel] = useState("");
   const [recurring, setRecurring] = useState("none");
   const [loadTypes, setLoadTypes] = useState([]);
+  // Optional: how many loads this day plans. Left blank unless the person answers, and never needed
+  // to save a day (see src/lib/loadPlan.js).
+  const [loadCount, setLoadCount] = useState(null);
   const [reminder, setReminder] = useState(true);
   const [adding, setAdding] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -180,13 +185,15 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
       // the record on any device instead of living only in this browser.
       reminder_lead: lead,
       reminder_time: reminderTime,
+      // Only saved when answered: an unanswered "how many loads?" leaves the day exactly as before.
+      ...(loadCount ? { load_count: loadCount } : {}),
       ...(householdCategory ? { household_category: householdCategory } : {}),
       ...(selectedMembers.length > 0 ? { household_members: selectedMembers } : {}),
       ...(pickup ? { pickup: true, ...(pickupWindow.trim() ? { pickup_window: pickupWindow.trim() } : {}) } : {}),
     });
     setLabel(""); setRecurring("none"); setLoadTypes([]); setReminder(true); setAdding(false);
     setHouseholdCategory(""); setSelectedMembers([]); setPickup(false); setPickupWindow("");
-    setLead("none"); setReminderTime(DEFAULT_REMINDER_TIME);
+    setLead("none"); setReminderTime(DEFAULT_REMINDER_TIME); setLoadCount(null);
   };
 
   if (!day) return null;

@@ -424,6 +424,38 @@ test("air-dry wording changes no timer and no reminder event", () => {
   assert.equal(run(air, T0 + min(120), "standard").notify.id, run(machine, T0 + min(120), "standard").notify.id);
 });
 
+// ── How many loads a session plans (always optional) ────────────────────────
+
+test("starting laundry without saying how many loads writes no plan at all", () => {
+  const p = L.newLoadPayload(35, T0);
+  assert.equal("planned_loads" in p, false);
+  assert.equal("load_index" in p, false);
+  assert.deepEqual(L.newLoadPayload(35, T0, null), L.newLoadPayload(35, T0));
+});
+
+test("a stated load plan is saved with the load, and nothing else changes", () => {
+  const plain = L.newLoadPayload(35, T0);
+  const planned = L.newLoadPayload(35, T0, { planned_loads: 3 });
+  assert.equal(planned.planned_loads, 3);
+  assert.equal(planned.load_index, undefined);
+  const { planned_loads: _ignored, ...rest } = planned;
+  assert.deepEqual(rest, plain);
+});
+
+test("the next load of the same plan keeps the count and moves one step along", () => {
+  const next = L.newLoadPayload(35, T0, { planned_loads: 3, load_index: 2 });
+  assert.equal(next.planned_loads, 3);
+  assert.equal(next.load_index, 2);
+});
+
+test("a never-started legacy load can be given a plan when it starts", () => {
+  const update = L.startWashUpdate({ id: "old" }, 30, T0, { planned_loads: 2 });
+  assert.equal(update.planned_loads, 2);
+  assert.equal(update.current_state, "washing");
+  // Without a plan the update is unchanged from before.
+  assert.equal("planned_loads" in L.startWashUpdate({ id: "old" }, 30, T0), false);
+});
+
 test("formatting helpers", () => {
   assert.equal(L.formatClock(min(35)), "35:00");
   assert.equal(L.formatClock(min(90) + 5000), "1:30:05");

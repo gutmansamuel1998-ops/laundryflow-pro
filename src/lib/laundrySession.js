@@ -13,6 +13,8 @@
 // SAFETY RULE: a timer expiring NEVER changes `current_state`. Only an explicit user
 // confirmation (the *Update builders below, called from a button) moves a session forward.
 
+import { planFields } from "./loadPlan.js";
+
 export const MINUTE = 60 * 1000;
 
 export const DEFAULTS = {
@@ -406,9 +408,13 @@ function withHistory(load, state, iso) {
   return [...(load?.state_history || []), { state, entered_at: iso }];
 }
 
-export function newLoadPayload(washMinutes, nowMs) {
+// `plan` is optional and usually absent: { planned_loads, load_index }. When the person has said how
+// many loads they plan, those two fields are written; when they have not, the record is exactly what
+// it would have been before the question existed (see src/lib/loadPlan.js).
+export function newLoadPayload(washMinutes, nowMs, plan) {
   const iso = isoAt(nowMs);
   return {
+    ...planFields(plan),
     load_type: "mixed",
     current_state: "washing",
     status: "active",
@@ -423,9 +429,10 @@ export function newLoadPayload(washMinutes, nowMs) {
 }
 
 // For an existing load that was created but never started (legacy `load_created`).
-export function startWashUpdate(load, washMinutes, nowMs) {
+export function startWashUpdate(load, washMinutes, nowMs, plan) {
   const iso = isoAt(nowMs);
   return {
+    ...planFields(plan),
     current_state: "washing",
     status: "active",
     stage_start_time: iso,

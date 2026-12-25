@@ -21,6 +21,7 @@ import {
   shouldOfferRerinse,
 } from "@/lib/laundrySession";
 import { DEFAULT_FABRIC, FABRIC_OPTIONS, fabricDryHint, fabricDryMinutes } from "@/lib/airDryTimes";
+import { describeLoadPlan, nextLoadPlan } from "@/lib/loadPlan";
 import SessionTimer from "@/components/session/SessionTimer";
 import BubblesCard from "@/components/session/BubblesCard";
 import SockMatch from "@/components/session/SockMatch";
@@ -70,7 +71,10 @@ function StepList({ phase }) {
   );
 }
 
-function Celebration({ count, onAgain }) {
+// `finished` is the load that was just completed, so a plan of several loads can say where the
+// person is ("Load 1 of 2 done") and offer the next one. A session with no plan shows the same
+// screen it always did.
+function Celebration({ count, finished, onStartNext, onAgain }) {
   const prefs = usePrefs();
   useEffect(() => {
     if (!animationsEnabled(prefs)) return;
@@ -78,6 +82,10 @@ function Celebration({ count, onAgain }) {
       .then((m) => m.default({ particleCount: 60, spread: 70, origin: { y: 0.7 }, disableForReducedMotion: true }))
       .catch(() => {});
   }, []);
+
+  const nextPlan = finished ? nextLoadPlan(finished) : null;
+  const planLine = finished ? describeLoadPlan(finished) : "";
+  const loadsLeft = nextPlan ? nextPlan.planned_loads - nextPlan.load_index + 1 : 0;
 
   return (
     <div className="space-y-5">
@@ -89,16 +97,28 @@ function Celebration({ count, onAgain }) {
           ✓
         </div>
         <p className="text-2xl font-semibold">You did it! Laundry complete!</p>
+        {planLine && <p className="mt-1 text-base text-muted-foreground">{planLine} done.</p>}
         <p className="mt-2 text-base text-muted-foreground">
           Every step counted: washed, moved, dried, and put away.
         </p>
+        {nextPlan && (
+          <p className="mt-3 text-base">
+            {loadsLeft === 1
+              ? "One more load left in your plan."
+              : `${loadsLeft} loads left in your plan.`}
+          </p>
+        )}
         {count > 0 && (
           <p className="mt-4 text-lg font-medium">
             Loads finished so far: <span className="tabular-nums">{count}</span>
           </p>
         )}
       </Panel>
-      <BigButton onClick={onAgain}>Start another load</BigButton>
+      {nextPlan ? (
+        <BigButton onClick={() => onStartNext(nextPlan)}>Start load {nextPlan.load_index}</BigButton>
+      ) : (
+        <BigButton onClick={onAgain}>Start another load</BigButton>
+      )}
       <Link
         to={createPageUrl("Home")}
         className="block min-h-[48px] py-3 text-center text-base font-medium underline underline-offset-4"
@@ -123,6 +143,9 @@ export default function Session() {
   const care = careViewForPhase(phase); // optional, collapsed guidance for this stage (none at Put Away)
 
   const [justCompleted, setJustCompleted] = useState(false);
+  // Kept so the completion screen can still read the plan of the load that just finished: once it is
+  // completed it is no longer the active load, so `load` above becomes null.
+  const [finishedLoad, setFinishedLoad] = useState(null);
   const [gameOpen, setGameOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [dryMinutes, setDryMinutes] = useState(prefs.defaultDryMinutes);
@@ -137,6 +160,8 @@ export default function Session() {
   const info = phaseInfo(phase, { airDry: phase === "dryer_setup" ? airDry : airDrying });
   // Bubbles reads the same saved record as the step guidance above, so the two never disagree.
   const line = bubblesLine(phase, timer, { airDry: phase === "dryer_setup" ? airDry : airDrying });
+  // "Load 2 of 3" while a plan has more than one load; empty for a single load or no plan at all.
+  const planLabel = describeLoadPlan(load);
 
   // Move keyboard / screen-reader focus to the new step heading, but only after the user's own tap
   // (never when a timer merely runs out, which could interrupt what they are doing).
@@ -186,7 +211,23 @@ export default function Session() {
         <h1 ref={headingRef} tabIndex={-1} className="mb-5 text-3xl font-semibold outline-none">
           Laundry complete
         </h1>
-        <Celebration count={count} onAgain={() => act(async () => setJustCompleted(false))} />
+        <Celebration
+          count={count}
+          finished={finishedLoad}
+          onStartNext={(plan) =>
+            act(async () => {
+              await actions.startWash(prefs.defaultWashMinutes, plan);
+              setFinishedLoad(null);
+              setJustCompleted(false);
+            })
+          }
+          onAgain={() =>
+            act(async () => {
+              setFinishedLoad(null);
+              setJustCompleted(false);
+            })
+          }
+        />
       </div>
     );
   }
@@ -213,6 +254,8 @@ export default function Session() {
           <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold outline-none">
             {info.title}
           </h1>
+          {/* Only shown when the person said they plan more than one load. */}
+          {planLabel && <p className="mt-1 text-sm font-medium text-muted-foreground">{planLabel}</p>}
         </div>
         <StepList phase={phase} />
       </header>
@@ -358,7 +401,10 @@ export default function Session() {
               disabled={pending}
               onClick={() =>
                 act(async () => {
+                  // Read the plan before completing: afterwards this load is no longer active.
+                  const finished = load ? { ...load } : null;
                   await actions.complete();
+                  setFinishedLoad(finished);
                   setJustCompleted(true);
                 })
               }

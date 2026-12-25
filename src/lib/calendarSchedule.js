@@ -14,6 +14,8 @@ import {
   startOfDay,
 } from "date-fns";
 
+import { countLabel } from "./loadPlan.js";
+
 // Ceiling for one record inside one window. A real window holds a handful; this only stops a
 // corrupt record from looping forever.
 const MAX_OCCURRENCES = 400;
@@ -99,6 +101,25 @@ export function expandSchedules(schedules, window = {}) {
   return expanded.filter((s) => !skippedOf(s).includes(s.date));
 }
 
+// How many loads a saved day plans. A day may hold more than one session, so the counts add up;
+// an unanswered "how many?" (no field, 0, blank) contributes nothing rather than a zero.
+function loadCountOf(record) {
+  const n = Number(record && record.load_count);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+// The parenthetical a summary line carries: the day's label and/or its planned loads. It is empty
+// when the person named nothing and planned nothing, so those lines read exactly as they always did.
+function detailOf(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const label = list.map((e) => (e.label || "").trim()).find(Boolean) || "";
+  const loads = list.reduce((sum, e) => sum + (e.loads || 0), 0);
+  const bits = [];
+  if (label) bits.push(label);
+  if (loads > 0) bits.push(countLabel(loads));
+  return bits.length ? ` (${bits.join(", ")})` : "";
+}
+
 // One calm sentence for the Home card. Never claims a day exists when none does, and never hides a
 // retrieval failure behind "nothing scheduled" (that state is decided by the caller).
 export function summarizeCalendar(schedules, now = new Date()) {
@@ -108,15 +129,16 @@ export function summarizeCalendar(schedules, now = new Date()) {
   // Two months always holds the next weekly, fortnightly or monthly occurrence of any pattern.
   const ahead = expandSchedules(list, { from: today, to: addMonths(today, 2) })
     .filter((s) => !s.completed)
-    .map((s) => ({ label: s.label, day: dayOf(s) }))
+    .map((s) => ({ label: s.label, loads: loadCountOf(s), day: dayOf(s) }))
     .filter((s) => !Number.isNaN(s.day.getTime()))
     .sort((a, b) => a.day.getTime() - b.day.getTime());
 
-  const todayEntry = ahead.find((s) => isSameDay(s.day, today));
-  if (todayEntry) {
+  // Every session on today, so two sessions planned for the same day read as one total.
+  const todayEntries = ahead.filter((s) => isSameDay(s.day, today));
+  if (todayEntries.length > 0) {
     return {
       kind: "today",
-      text: todayEntry.label ? `Laundry scheduled for today (${todayEntry.label}).` : "Laundry scheduled for today.",
+      text: `Laundry scheduled for today${detailOf(todayEntries)}.`,
     };
   }
 
@@ -125,9 +147,7 @@ export function summarizeCalendar(schedules, now = new Date()) {
     const date = format(next.day, "EEEE, MMMM d");
     return {
       kind: "upcoming",
-      text: next.label
-        ? `Next scheduled laundry: ${date} (${next.label}).`
-        : `Next scheduled laundry: ${date}.`,
+      text: `Next scheduled laundry: ${date}${detailOf([next])}.`,
     };
   }
 
@@ -135,6 +155,25 @@ export function summarizeCalendar(schedules, now = new Date()) {
     kind: "empty",
     text: list.length === 0 ? "No laundry days scheduled yet." : "No upcoming laundry days.",
   };
+}
+
+// How many loads the calendar plans for one day, as a starting suggestion for the session screen.
+//
+// The session asks a single question — "how many loads today?" — so two sessions on the same day add
+// up. Days already marked done are left out, so a finished morning session does not inflate the
+// evening's plan. Returns null when nothing is planned, which the caller shows as "not set" rather
+// than as zero loads.
+export function plannedLoadsOn(schedules, dateKey) {
+  const list = Array.isArray(schedules) ? schedules : [];
+  if (!dateKey) return null;
+  const day = new Date(`${dateKey}T00:00:00`);
+  if (Number.isNaN(day.getTime())) return null;
+
+  const total = expandSchedules(list, { from: day, to: day })
+    .filter((s) => s.date === dateKey && !s.completed)
+    .reduce((sum, s) => sum + (loadCountOf(s) || 0), 0);
+
+  return total > 0 ? total : null;
 }
 
 // Pickup reminders, read from the same saved days the calendar draws.
