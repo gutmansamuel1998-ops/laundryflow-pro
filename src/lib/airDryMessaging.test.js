@@ -99,7 +99,7 @@ test("the browser reminder engine keeps its preferences and dedup", () => {
   assert.match(engine, /readFired\(load\)/);
   assert.match(engine, /writeFired\(load/);
   // Only a running stage of an active load is timed, so completing or cancelling stops reminders.
-  assert.match(engine, /load\.current_state === "washing" \|\| load\.current_state === "drying"/);
+  assert.match(engine, /l\.current_state === "washing" \|\| l\.current_state === "drying"/);
   // No second engine, and no new notification channel.
   assert.doesNotMatch(engine, /setInterval/);
 });

@@ -110,7 +110,9 @@ export function useLaundrySession({ loadId = null, isNew = false } = {}) {
       // The load type picked on the start screen ("Towels") is saved on the record itself.
       const loadType = plan && plan.load_type ? { load_type: plan.load_type } : {};
       if (load) return apply({ ...S.startWashUpdate(load, minutes, now, plan), ...loadType });
-      return create.mutateAsync({ ...S.newLoadPayload(minutes, now, plan), ...loadType });
+      // A letter is only needed when another load is already going.
+      const label = loads.length ? C.nextLoadLabel(loads) : undefined;
+      return create.mutateAsync({ ...S.newLoadPayload(minutes, now, plan, label), ...loadType });
     },
     // Start a SECOND load in the free machine while another one is still running. Always a new
     // record, and it carries the next free letter so the two loads can be told apart.

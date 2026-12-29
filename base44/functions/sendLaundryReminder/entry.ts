@@ -18,6 +18,8 @@ function localNow(now, timeZone) {
 // Same repeat rules as the calendar screen (src/lib/calendarSchedule.js); a test keeps the two equal.
 export function fallsOn(entry, date) {
   if (!entry.date || date < entry.date) return false;
+  // One skipped week of a repeating day.
+  if (Array.isArray(entry.skipped_dates) && entry.skipped_dates.includes(date)) return false;
   if (date === entry.date) return !entry.completed;
   const [y1, m1, d1] = entry.date.split('-').map(Number);
   const [y2, m2, d2] = date.split('-').map(Number);

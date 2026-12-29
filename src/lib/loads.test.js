@@ -57,3 +57,17 @@ test("one load in the dryer and one in the washer each show their own time left"
   assert.deepEqual(loadTile(b, now), { place: "Washer", value: "20:00", note: "left (estimate)" });
   assert.equal(loadTile(b, T0 + 31 * MINUTE).value, "Time's up");
 });
+
+test("a new load never takes the letter an older, unlabelled load is shown with", async () => {
+  const { loadLabel, nextLoadLabel } = await import("./concurrentLoads.js");
+  const first = { id: "1", status: "active", created_date: "2026-01-01T10:00:00Z" };
+  assert.equal(nextLoadLabel([first]), "B");
+  const second = { id: "2", status: "active", load_label: "B", created_date: "2026-01-01T11:00:00Z" };
+  assert.deepEqual([first, second].map((l) => loadLabel([first, second], l)), ["Load A", "Load B"]);
+});
+
+test("reminder emails leave out a skipped week, as the calendar does", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fn = readFileSync(new URL("../../base44/functions/sendLaundryReminder/entry.ts", import.meta.url), "utf8");
+  assert.match(fn, /entry\.skipped_dates\.includes\(date\)\) return false/);
+});

@@ -12,7 +12,6 @@ import { mostUrgentLoad } from "@/lib/concurrentLoads";
 import { getAttention } from "@/lib/homeAttention";
 import { morningStillDryingLine } from "@/lib/airDryTimes";
 import AttentionCard from "@/components/home/AttentionCard";
-import RunningLoadsCard from "@/components/home/RunningLoadsCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import IroningQueueCard from "@/components/home/IroningQueueCard";
 import { IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
@@ -41,8 +40,8 @@ export default function Home() {
   const markPickupCollected = useMarkPickupCollected();
 
   // Two loads can be running at once, so the clock follows all of them. The attention card still
-  // speaks about ONE load — the one that most deserves a mention — while the line below it answers
-  // "how are both of them doing?".
+  // speaks about ONE load — the one that most deserves a mention — while "Your Loads" below it shows
+  // every load side by side.
   const timedEnds = loads
     .filter((l) => l.current_state === "washing" || l.current_state === "drying")
     .map((l) => getTimer(l, 0)?.endMs)
@@ -119,9 +118,6 @@ export default function Home() {
             Needs Your Attention
           </h2>
           <AttentionCard attention={attention} onAction={handleAttentionAction} />
-
-          {/* Two loads running at once: both, with their own time left. Shown only then. */}
-          <RunningLoadsCard loads={loads} now={now} />
 
           {/* Plain text rather than a live region: nothing has changed, the clothes are simply
               still out, and that is worth saying once without interrupting. */}

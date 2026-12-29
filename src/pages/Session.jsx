@@ -24,9 +24,8 @@ import {
 } from "@/lib/laundrySession";
 import { DEFAULT_FABRIC, FABRIC_OPTIONS, fabricDryHint, fabricDryMinutes } from "@/lib/airDryTimes";
 import { describeLoadPlan, nextLoadPlan } from "@/lib/loadPlan";
-import { canStartIn, loadLabel } from "@/lib/concurrentLoads";
+import { canStartIn, loadLabel, waitNote } from "@/lib/concurrentLoads";
 import SessionTimer from "@/components/session/SessionTimer";
-import ConcurrentLoads from "@/components/session/ConcurrentLoads";
 import StartSecondLoad from "@/components/session/StartSecondLoad";
 import BubblesCard from "@/components/session/BubblesCard";
 import SockMatch from "@/components/session/SockMatch";
@@ -129,7 +128,7 @@ function Celebration({ count, finished, otherLabel, onContinue, canStartAnother 
           Back to {otherLabel}
         </BigButton>
       )}
-      {nextPlan ? (
+      {nextPlan && canStartAnother ? (
         <BigButton onClick={() => onStartNext(nextPlan)}>Start load {nextPlan.load_index}</BigButton>
       ) : canStartAnother ? (
         <BigButton onClick={onAgain}>Start another load</BigButton>
@@ -301,6 +300,10 @@ export default function Session() {
   }
 
   const waiting = phase !== "none" && phase !== "ready" && phase !== "done";
+  const dryerNote = isNew ? "" : waitNote(loads, load, now);
+  // A second load is only offered once this one has left the washer, and only while the washer is free.
+  const offerSecond =
+    !!load && !readOnly && ["dryer_setup", "dry_running", "dry_elapsed", "put_away"].includes(phase) && canStartIn(loads, "washer").ok;
   const gamePaused = !isTimedPhase(phase);
 
   return (
@@ -328,6 +331,12 @@ export default function Session() {
         </div>
         {/* Two or more loads: all their timers side by side. Tapping one shows its step below. */}
         {loads.length > 1 && <LoadBoard loads={loads} selectedId={isNew ? null : load?.id} onOpen={showLoad} />}
+        {/* The clothes are out of the washer but the dryer is still busy with another load. */}
+        {dryerNote && (
+          <p role="status" className="rounded-2xl border-2 border-border p-4 text-base">
+            {dryerNote}
+          </p>
+        )}
         {loads.length > 0 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={loads.length > 1 ? "Add a load" : "Your loads"}>
             {loads.length === 1 && loads.map((l) => (
@@ -335,19 +344,16 @@ export default function Session() {
                 {loadName(l, loads)}
               </Chip>
             ))}
-            <Chip pressed={isNew} onClick={startAnother}>
-              + New load
-            </Chip>
+            {/* Hidden while the fuller "Washer free? Start ..." button is offered below. */}
+            {!offerSecond && (
+              <Chip pressed={isNew} onClick={startAnother}>
+                + New load
+              </Chip>
+            )}
           </div>
         )}
         <StepList phase={phase} />
       </header>
-
-      {/* Both loads at once, each with its own time left. Nothing here changes the laundry: it only
-          chooses which load the steps below belong to. */}
-      {/* Tapping a load puts it in the address, so the rest of the screen works on that one and a
-          refresh keeps it. */}
-      <ConcurrentLoads loads={loads} focusedId={load?.id} now={now} onSelect={showLoad} />
 
       {/* Native app only: with no connection the screen is view-only. Nothing is changed or queued. */}
       {readOnly && (
@@ -522,10 +528,7 @@ export default function Session() {
 
       {/* A second load is only ever offered, never assumed. It appears once this load has left the
           washer, and only while the washer really is free. */}
-      {load &&
-        !readOnly &&
-        ["dryer_setup", "dry_running", "dry_elapsed", "put_away"].includes(phase) &&
-        canStartIn(loads, "washer").ok && <StartSecondLoad />}
+      {offerSecond && <StartSecondLoad />}
 
       {/* Care guidance for this stage: offered, never imposed. Collapsed by default; keyed by view so a
           new stage starts collapsed. Reads no timer state, so opening it cannot affect the countdown. */}

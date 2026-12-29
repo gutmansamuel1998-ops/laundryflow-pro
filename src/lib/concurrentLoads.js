@@ -70,11 +70,8 @@ export function loadLabel(loads, load) {
 
 // The next free letter, so a new load never takes a name another active load is using.
 export function nextLoadLabel(loads) {
-  const used = new Set(
-    activeLoads(loads)
-      .map((l) => String(l.load_label || "").trim().toUpperCase())
-      .filter(Boolean)
-  );
+  // The letter each active load is shown with, saved or not, so two loads never share a name.
+  const used = new Set(activeLoads(loads).map((l) => loadLabel(loads, l).slice("Load ".length)));
   const free = LETTERS.find((letter) => !used.has(letter));
   return free || "";
 }

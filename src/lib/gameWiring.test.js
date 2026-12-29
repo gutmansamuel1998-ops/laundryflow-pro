@@ -59,11 +59,11 @@ test("timer cues play on the timer channel, from timestamps, with their own fire
 
 test("the existing notification path is unchanged by the sound path", () => {
   assert.match(engine, /readFired\(load\);/);
-  assert.match(engine, /showLaundryNotification\(due\.notify\.title/);
+  assert.match(engine, /showLaundryNotification\(title, due\.notify\.body/);
 });
 
 test("the Session page wakes exactly at timer end and still gates the game on the phase", () => {
-  assert.match(session, /useNow\(timedStage, 1000, endMs\)/);
+  assert.match(session, /useNow\(anyTimed, 1000, anyTimed \? Math\.min\(\.\.\.timedEnds\) : undefined\)/);
   assert.match(session, /const gamePaused = !isTimedPhase\(phase\)/);
 });
 

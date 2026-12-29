@@ -22,7 +22,7 @@ test("the calendar never blocks saving a day on the load count", () => {
 });
 
 test("the session starts the same washer with or without an answer", () => {
-  assert.match(startPanel, /startWash\(minutes, plannedLoads \? \{ planned_loads: plannedLoads \} : undefined\)/);
+  assert.match(startPanel, /startWash\(minutes, \{\s*\.\.\.\(plannedLoads \? \{ planned_loads: plannedLoads \} : \{\}\),\s*load_type: loadType,/);
   // The calendar only ever suggests a number; the person's own answer wins.
   assert.match(startPanel, /if \(answered \|\| !fromCalendar\) return;/);
   assert.match(startPanel, /Optional\. Skip it if you'd rather decide as you go\./);
