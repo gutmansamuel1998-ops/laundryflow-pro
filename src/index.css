@@ -389,3 +389,12 @@ html[data-tight] main .p-6 { padding-inline: min(1.5rem, 14px); }
 html[data-tight] main .-mx-5 { margin-inline: calc(-1 * min(1.25rem, 14px)); }
 /* A toast keeps 52 px on the right for its 44 px Close button. */
 html[data-tight] [role="status"][aria-label="Notifications"] > .group { padding: 14px 52px 14px 14px; }
+
+/* Tight screens: library buttons never wrap their label and have a fixed height, so a long label pushed the page
+   sideways. Let it wrap and the button grow. */
+html[data-tight] main button.whitespace-nowrap {
+  white-space: normal;
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
+}

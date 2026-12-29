@@ -90,7 +90,7 @@ export default function ShoppingList() {
         }
       />
       <div className="max-w-2xl mx-auto px-5 pt-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
               <ShoppingCart className="w-6 h-6 text-primary" />

@@ -80,6 +80,7 @@ export default function DeleteAccountSection() {
       </ul>
       <BigButton
         variant="secondary"
+        variant="secondary"
         onClick={() => {
           setError("");
           setOpen(true);

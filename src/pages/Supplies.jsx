@@ -247,14 +247,14 @@ export default function Supplies() {
         )}
       </AnimatePresence>
       <div className="max-w-2xl mx-auto px-5 pt-8" aria-busy={isLoading}>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Supply Inventory</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Track your laundry supplies
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {shoppingItems.length > 0 && (
               <Button
                 variant="outline"
