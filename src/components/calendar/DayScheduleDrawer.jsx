@@ -432,7 +432,7 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
 
             {/* Lead time: when the reminder arrives. It is stored on the day, so it survives a
                 refresh and applies on every device. */}
-            <div>
+            {reminder && <div>
               <label htmlFor="session-lead" className="text-xs text-muted-foreground mb-1 block">
                 Remind me
               </label>
@@ -449,8 +449,8 @@ export default function DayScheduleDrawer({ day, schedules, open, onClose, onAdd
               <p className="mt-1 text-[11px] text-muted-foreground">
                 {LEAD_OPTIONS.find((o) => o.value === lead)?.hint}
               </p>
-            </div>
-            {lead === "hour_before" && (
+            </div>}
+            {reminder && lead === "hour_before" && (
               <div>
                 <label htmlFor="session-time" className="text-xs text-muted-foreground mb-1 block">
                   What time is this laundry day?

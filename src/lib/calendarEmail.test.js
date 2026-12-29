@@ -76,6 +76,41 @@ test("a weekly day emails again the next week, and only admins may run the job",
   assert.equal((await run(new Request("http://x"))).status, 403);
 });
 
+test("the night-before choice emails the evening before, once, even with a load running", async (t) => {
+  const mails = backend({
+    users: [user()],
+    schedules: [day({ reminder_lead: "night_before" })],
+    loads: [{ created_by_id: "u1", status: "active" }],
+  });
+  await runAt(t, "2026-01-04T17:00:00Z"); // 19:00 in Jerusalem the day before: too early
+  assert.equal(mails.length, 0);
+  await runAt(t, "2026-01-04T18:19:00Z"); // 20:19
+  await runAt(t, "2026-01-04T19:19:00Z");
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].subject, /tomorrow/);
+  backend({ users: [user()], schedules: [day({ reminder_lead: "night_before" })] });
+  const morning = backend({ users: [user()], schedules: [day({ reminder_lead: "night_before" })] });
+  await runAt(t, "2026-01-05T07:00:00Z"); // no second, morning email
+  assert.equal(morning.length, 0);
+});
+
+test("the hour-before choice sends exactly one email 30 to 90 minutes ahead, at any time of day", async (t) => {
+  for (const time of ["00:15", "06:00", "14:30", "23:45"]) {
+    const mails = backend({ users: [user()], schedules: [day({ reminder_lead: "hour_before", reminder_time: time })] });
+    const [h, m] = time.split(":").map(Number);
+    const start = Date.parse("2026-01-05T00:00:00+02:00") + (h * 60 + m) * 60000;
+    const sentAt = [];
+    for (let at = Date.parse("2026-01-04T00:19:00+02:00"); at < start + 7200000; at += 3600000) {
+      const before = mails.length;
+      await runAt(t, new Date(at).toISOString());
+      if (mails.length > before) sentAt.push((start - at) / 60000);
+    }
+    assert.equal(sentAt.length, 1, time);
+    assert.ok(sentAt[0] > 30 && sentAt[0] <= 90, `${time}: ${sentAt[0]}`);
+    assert.match(mails[0].subject, /hour/);
+  }
+});
+
 test("the email job repeats days exactly as the calendar draws them", () => {
   for (const recurring of ["none", "weekly", "biweekly", "monthly"]) {
     for (const date of ["2026-01-05", "2026-01-31", "2028-02-29"]) {

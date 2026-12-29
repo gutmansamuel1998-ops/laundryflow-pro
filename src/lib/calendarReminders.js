@@ -11,8 +11,8 @@ import { expandSchedules } from "./calendarSchedule.js";
 export const LEAD_OPTIONS = [
   {
     value: "none",
-    label: "No reminder",
-    hint: "The day still shows on the calendar and on Home.",
+    label: "That morning",
+    hint: "A reminder on the morning of the day. Turn the bell off for no reminder.",
   },
   {
     value: "night_before",
@@ -89,7 +89,7 @@ export function describeLead(schedule) {
   const lead = normalizeLead(schedule && schedule.reminder_lead);
   if (lead === "night_before") return "Reminder the night before";
   if (lead === "hour_before") return `Reminder 1 hour before ${reminderTimeOf(schedule)}`;
-  return "No reminder";
+  return "Reminder that morning";
 }
 
 // ─── Skipping a single occurrence ────────────────────────────────────────────

@@ -13,6 +13,7 @@
 
 import { CALENDAR_ALERT_TITLE, planCalendarAlerts } from "./calendarAlerts.js";
 import { NOTIFICATION_KIND, planNotifications, routeForTap, signature } from "./notificationPlan.js";
+import { isTypeOn } from "./notificationSettings.js";
 
 const STORAGE_KEY = "lf_native_sched_v1";
 // iOS keeps at most 64 pending notifications per app, so only the soonest are scheduled.
@@ -96,7 +97,7 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
       !snoozed && !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
     const sessionList = Array.isArray(loads) ? loads.filter(Boolean) : load ? [load] : [];
     const days =
-      wanted && calendar
+      wanted && calendar && isTypeOn(settings, "calendar")
         ? planCalendarAlerts({
             schedules: calendar,
             now: nowMs,
