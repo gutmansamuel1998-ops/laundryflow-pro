@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Package, Plus, Droplet, AlertCircle, Trash2, RefreshCw, Calendar, TrendingDown, ShoppingCart, ScanLine, BarChart2, LayoutDashboard, Lock } from "lucide-react";
+import { Package, Plus, Droplet, AlertCircle, Trash2, RefreshCw, Calendar, TrendingDown, ShoppingCart, ScanLine, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
@@ -270,26 +270,6 @@ export default function Supplies() {
                 </span>
               </Button>
             )}
-            <Button
-              variant="outline"
-              onClick={() => navigate(createPageUrl("SupplyDashboard"))}
-              aria-label="Go to Supply Dashboard"
-              className="rounded-xl"
-              size="sm"
-            >
-              <LayoutDashboard className="w-4 h-4 mr-1" aria-hidden="true" />
-              Dashboard
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(createPageUrl("SupplyAnalytics"))}
-              aria-label="View Supply Usage Trends"
-              className="rounded-xl"
-              size="sm"
-            >
-              <BarChart2 className="w-4 h-4 mr-1" aria-hidden="true" />
-              Trends
-            </Button>
             <Button
               variant="outline"
               onClick={() => isPremium ? setShowScanner(true) : navigate(createPageUrl("Premium"))}
