@@ -58,7 +58,6 @@ const MORE_TOOLS = [
   ["Shopping list", "ShoppingList"],
   ["Fabric care library", "FabricCareLibrary"],
   ["Stain help", "StainGuidance"],
-  ["Stain scanner", "StainScanner"],
   ["Care tag scanner", "TagScanner"],
   ["Ironing queue", "IroningQueue"],
   ["Ironing dashboard", "IroningDashboard"],
