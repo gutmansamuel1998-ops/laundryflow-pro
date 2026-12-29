@@ -7,25 +7,38 @@
 @layer base {
   :root {
     --font-lexend: 'Lexend', sans-serif;
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 200 33% 97%;
+    --foreground: 212 35% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 212 35% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 18%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --popover-foreground: 212 35% 11%;
+    --primary: 200 90% 19%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 200 28% 92%;
+    --secondary-foreground: 212 35% 11%;
+    --muted: 200 25% 93%;
+    --muted-foreground: 210 20% 22%;
+    --accent: 197 50% 90%;
+    --accent-foreground: 200 90% 16%;
+    --destructive: 0 72% 36%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 203 22% 80%;
+    --input: 205 18% 42%;
+    --ring: 200 90% 19%;
+    /* Status colours (Home status card): a pale tint, an edge and a strong text/icon colour for each state. */
+    --status-needs-bg: 197 55% 91%;
+    --status-needs-edge: 200 90% 19%;
+    --status-needs-strong: 200 90% 19%;
+    --status-running-bg: 214 28% 93%;
+    --status-running-edge: 214 22% 42%;
+    --status-running-strong: 214 35% 24%;
+    --status-done-bg: 142 32% 92%;
+    --status-done-edge: 150 50% 26%;
+    --status-done-strong: 152 62% 20%;
+    --status-notice-bg: 40 85% 91%;
+    --status-notice-edge: 30 80% 30%;
+    --status-notice-strong: 28 90% 22%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -43,25 +56,37 @@
   }
 
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 80%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --background: 210 35% 8%;
+    --foreground: 200 20% 96%;
+    --card: 210 32% 11%;
+    --card-foreground: 200 20% 96%;
+    --popover: 210 32% 11%;
+    --popover-foreground: 200 20% 96%;
+    --primary: 195 75% 70%;
+    --primary-foreground: 210 40% 8%;
+    --secondary: 210 25% 17%;
+    --secondary-foreground: 200 20% 96%;
+    --muted: 210 25% 16%;
+    --muted-foreground: 200 18% 80%;
+    --accent: 205 35% 20%;
+    --accent-foreground: 195 75% 85%;
+    --destructive: 0 70% 62%;
+    --destructive-foreground: 210 40% 8%;
+    --border: 210 20% 24%;
+    --input: 205 15% 55%;
+    --ring: 195 75% 70%;
+    --status-needs-bg: 200 45% 16%;
+    --status-needs-edge: 195 75% 70%;
+    --status-needs-strong: 195 75% 78%;
+    --status-running-bg: 214 25% 18%;
+    --status-running-edge: 214 25% 65%;
+    --status-running-strong: 214 40% 82%;
+    --status-done-bg: 150 30% 15%;
+    --status-done-edge: 150 45% 58%;
+    --status-done-strong: 150 50% 75%;
+    --status-notice-bg: 38 40% 16%;
+    --status-notice-edge: 38 80% 60%;
+    --status-notice-strong: 38 85% 75%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -98,19 +123,32 @@
   --card-foreground: 0 0% 0%;
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 0%;
-  --primary: 221 100% 25%;
+  --primary: 200 100% 15%;
   --primary-foreground: 0 0% 100%;
   --secondary: 0 0% 88%;
   --secondary-foreground: 0 0% 0%;
   --muted: 0 0% 90%;
   --muted-foreground: 0 0% 15%;
-  --accent: 221 100% 25%;
+  --accent: 200 100% 15%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 100% 35%;
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 0%;
   --input: 0 0% 0%;
-  --ring: 221 100% 25%;
+  --ring: 200 100% 15%;
+  /* Strict: white with black edges. The icon and the words tell the states apart. */
+  --status-needs-bg: 0 0% 100%;
+  --status-needs-edge: 0 0% 0%;
+  --status-needs-strong: 0 0% 0%;
+  --status-running-bg: 0 0% 100%;
+  --status-running-edge: 0 0% 0%;
+  --status-running-strong: 0 0% 0%;
+  --status-done-bg: 0 0% 100%;
+  --status-done-edge: 0 0% 0%;
+  --status-done-strong: 0 0% 0%;
+  --status-notice-bg: 0 0% 100%;
+  --status-notice-edge: 0 0% 0%;
+  --status-notice-strong: 0 0% 0%;
 }
 
 /* Dyslexia-friendly font mode */
@@ -337,25 +375,37 @@ textarea,
    initialiser. Mirrors the .dark values above and leaves high contrast alone. */
 @media (prefers-color-scheme: dark) {
   :root:not(.high-contrast) {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 80%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --background: 210 35% 8%;
+    --foreground: 200 20% 96%;
+    --card: 210 32% 11%;
+    --card-foreground: 200 20% 96%;
+    --popover: 210 32% 11%;
+    --popover-foreground: 200 20% 96%;
+    --primary: 195 75% 70%;
+    --primary-foreground: 210 40% 8%;
+    --secondary: 210 25% 17%;
+    --secondary-foreground: 200 20% 96%;
+    --muted: 210 25% 16%;
+    --muted-foreground: 200 18% 80%;
+    --accent: 205 35% 20%;
+    --accent-foreground: 195 75% 85%;
+    --destructive: 0 70% 62%;
+    --destructive-foreground: 210 40% 8%;
+    --border: 210 20% 24%;
+    --input: 205 15% 55%;
+    --ring: 195 75% 70%;
+    --status-needs-bg: 200 45% 16%;
+    --status-needs-edge: 195 75% 70%;
+    --status-needs-strong: 195 75% 78%;
+    --status-running-bg: 214 25% 18%;
+    --status-running-edge: 214 25% 65%;
+    --status-running-strong: 214 40% 82%;
+    --status-done-bg: 150 30% 15%;
+    --status-done-edge: 150 45% 58%;
+    --status-done-strong: 150 50% 75%;
+    --status-notice-bg: 38 40% 16%;
+    --status-notice-edge: 38 80% 60%;
+    --status-notice-strong: 38 85% 75%;
   }
 }
 
