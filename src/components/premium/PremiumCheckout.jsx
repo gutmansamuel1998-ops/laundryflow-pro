@@ -64,10 +64,6 @@ export default function PremiumCheckout() {
           <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5" />
           <span>Stain Removal Guidance</span>
         </div>
-        <div className="flex items-start gap-2 text-sm">
-          <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5" />
-          <span>Personalized Laundry Routines</span>
-        </div>
       </div>
 
       {CHECKOUT_AVAILABLE && (

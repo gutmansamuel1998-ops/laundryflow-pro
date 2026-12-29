@@ -145,7 +145,7 @@ export default function LaundryCalendar() {
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Laundry Calendar</h1>
-            <p className="text-sm text-muted-foreground">Schedule, remind, and track your laundry days</p>
+            <p className="text-sm text-muted-foreground">Schedule and track your laundry days. A day with the bell on reminds you that morning.</p>
           </div>
         </div>
 

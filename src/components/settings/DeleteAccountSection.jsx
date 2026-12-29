@@ -80,11 +80,12 @@ export default function DeleteAccountSection() {
       </ul>
       <BigButton
         variant="secondary"
+        variant="secondary"
         onClick={() => {
           setError("");
           setOpen(true);
         }}
-        className="border-destructive text-destructive"
+        className="border-destructive text-red-700 dark:text-red-300"
       >
         Delete my account
       </BigButton>

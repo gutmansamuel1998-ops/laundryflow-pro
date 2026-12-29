@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { runPremiumAi } from "@/lib/premiumAi";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, Thermometer, Wind, Shirt, AlertTriangle, CheckCircle, RefreshCw, Package, ShoppingBasket, CheckSquare, Square, ChevronDown, ChevronUp } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import PremiumOnly from "@/components/premium/PremiumOnly";
+import { toast } from "@/components/ui/use-toast";
 
 const TEMP_COLORS = {
   cold: "bg-blue-100 text-blue-700",
@@ -26,7 +29,7 @@ const CATEGORY_EMOJI = {
   activewear: "🏃", delicates: "👗", bedding: "🛏️", towels: "🏖️", other: "📦"
 };
 
-export default function LoadPlanner() {
+function LoadPlannerContent() {
   const urlParams = new URLSearchParams(window.location.search);
   const preselectedIds = urlParams.getAll("ids");
 
@@ -89,61 +92,15 @@ export default function LoadPlanner() {
 
     const supplyList = supplies.map(s => ({ name: s.name, level: s.current_level }));
 
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a laundry expert. The user wants to wash the following garments:
+    try {
+      const res = await runPremiumAi("loadPlanner", { garments, supplyList });
 
-"${garments}"
-
-Available supplies (with current level %):
-${JSON.stringify(supplyList, null, 2)}
-
-Analyze the garment mix and provide optimal wash cycle settings to maximize fabric longevity. Consider:
-- Fabric types implied by the garment names
-- Color sorting (whites, darks, colors)
-- Delicacy levels
-- Which available supplies to use and how much
-- Any garments that should be washed separately
-
-Respond with a JSON matching the schema exactly.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          load_summary: { type: "string" },
-          loads: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                load_name: { type: "string" },
-                garments_included: { type: "array", items: { type: "string" } },
-                wash_temp: { type: "string", enum: ["cold", "warm", "hot"] },
-                wash_temp_celsius: { type: "string" },
-                spin_speed: { type: "string" },
-                dry_method: { type: "string", enum: ["tumble_low", "tumble_medium", "hang_dry"] },
-                cycle_type: { type: "string" },
-                supplies_to_use: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      name: { type: "string" },
-                      amount: { type: "string" },
-                      reason: { type: "string" }
-                    }
-                  }
-                },
-                longevity_tips: { type: "array", items: { type: "string" } },
-                warnings: { type: "array", items: { type: "string" } }
-              }
-            }
-          },
-          separate_items: { type: "array", items: { type: "string" } }
-        }
-      }
-    });
-
-    setResult(res);
-    setIsLoading(false);
+      setResult(res);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -465,5 +422,13 @@ Respond with a JSON matching the schema exactly.`,
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+export default function LoadPlanner() {
+  return (
+    <PremiumOnly featureName="AI Load Planner" pageTitle="Load Planner">
+      <LoadPlannerContent />
+    </PremiumOnly>
   );
 }

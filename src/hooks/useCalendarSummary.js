@@ -29,25 +29,33 @@ export function useCalendarSummary() {
     queryKey: ["v1-calendar-summary", me.data?.id],
     queryFn: async () => {
       const list = asItems(await base44.entities.LaundrySchedule.list("-date", 200));
-      // One read answers all three questions, so the card, the pickup reminder and the week ahead
-      // can never disagree about what is on the calendar.
+      // One read answers every question Home asks, so the card, the pickup reminder, the week ahead
+      // and the laundry-day decision can never disagree about what is on the calendar.
       return {
         summary: summarizeCalendar(list),
+        hasEntries: list.length > 0,
         pickup: pickupStatus(list),
         week: weeklySummary(list),
       };
     },
     enabled: !!me.data?.id,
-    staleTime: 60000,
+    // Re-read on every return to Home, so a day just added in the calendar counts at once.
+    staleTime: 0,
   });
 
   // A failed read reports itself rather than claiming nothing is scheduled. The pickup is left
   // unknown in that case, so Home shows its usual state instead of inventing or dropping a reminder.
-  if (me.isError || schedules.isError) return { summary: UNAVAILABLE, pickup: null, week: null, failed: true };
-  if (!me.data || schedules.isLoading) return { summary: LOADING, pickup: null, week: null, loading: true };
+  if (me.isError || schedules.isError) {
+    return { summary: UNAVAILABLE, hasEntries: false, pickup: null, week: null, failed: true };
+  }
+  if (!me.data || schedules.isLoading) {
+    return { summary: LOADING, hasEntries: false, pickup: null, week: null, loading: true };
+  }
 
   return {
     summary: schedules.data?.summary || LOADING,
+    // Whether anything is on the calendar at all, so Home can let the calendar decide laundry day.
+    hasEntries: !!schedules.data?.hasEntries,
     pickup: schedules.data?.pickup || null,
     // No week line is better than an invented one: the card simply shows its usual summary.
     week: schedules.data?.week || null,

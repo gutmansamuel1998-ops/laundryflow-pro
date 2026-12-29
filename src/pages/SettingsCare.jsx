@@ -13,6 +13,8 @@ import {
 } from "@/lib/notify";
 import { useNativePermission } from "@/hooks/useNativePermission";
 import { BigButton, MinutesStepper, OptionGroup, Panel, ToggleRow } from "@/components/session/ui";
+import LaundryProfile from "@/components/settings/LaundryProfile";
+import CalendarEmailToggle from "@/components/settings/CalendarEmailToggle";
 import CarePanel from "@/components/session/CarePanel";
 import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
 import NotificationSettingsPanel from "@/components/settings/NotificationSettingsPanel";
@@ -48,19 +50,26 @@ const ANIMATION_OPTIONS = [
   { value: "off", label: "Off", hint: "No animation or motion at all." },
 ];
 
-const ARCHIVED_LINKS = [
-  ["Previous home screen", "LegacyHome"],
-  ["Previous settings", "Settings"],
+// Tools that aren't on the main screens.
+const MORE_TOOLS = [
+  ["Laundry calendar", "LaundryCalendar"],
   ["Load history", "Loads"],
   ["Digital closet", "DigitalCloset"],
   ["Supplies", "Supplies"],
   ["Shopping list", "ShoppingList"],
-  ["Laundry calendar", "LaundryCalendar"],
+  ["Fabric care library", "FabricCareLibrary"],
+  ["Stain help", "StainGuidance"],
+  ["Care tag scanner", "TagScanner"],
   ["Ironing queue", "IroningQueue"],
+  ["Ironing dashboard", "IroningDashboard"],
   ["Air-dry tracker", "AirDryTracker"],
   ["Household", "HouseholdManagement"],
   ["Laundry funds", "LaundryFunds"],
-  ["Bubbles chat (earlier version)", "Bubbles"],
+  ["Dorm tools", "DormUtilities"],
+  ["Guides", "Guides"],
+  ["Bubbles chat", "Bubbles"],
+  ["Premium", "Premium"],
+  ["About and support", "BusinessInfo"],
 ];
 
 export default function SettingsCare() {
@@ -72,7 +81,7 @@ export default function SettingsCare() {
   const [testResult, setTestResult] = useState("");
   const [audioMessage, setAudioMessage] = useState("");
 
-  // Mirror accessibility choices onto the existing account fields so the earlier Settings page
+  // Mirror accessibility choices onto the existing account fields so other screens
   // shows the same values. Best effort: the local setting always applies immediately.
   const change = (patch) => {
     setPrefs(patch);
@@ -168,7 +177,7 @@ export default function SettingsCare() {
             hint={
               permissionHelp(permission) ||
               (native
-                ? "Reminders on your phone, even when you're in another app."
+                ? "Timer reminders, and a 9:00 alert on calendar days with the bell on, even when you're in another app."
                 : "Pop-up reminders even when you're in another app or tab.")
             }
             checked={notificationsOn}
@@ -193,7 +202,11 @@ export default function SettingsCare() {
               : "Reminders arrive while LaundryFlow Pro is open in a browser tab or installed app, even in the background. If you close it completely or your device sleeps, they may be late or missed, so check your machine when your estimate ends. Timers themselves stay accurate either way."}
           </p>
         </div>
+
+        <CalendarEmailToggle />
       </Panel>
+
+      <LaundryProfile />
 
       {/* Quiet hours, which reminder types arrive, how often they repeat, and snooze. */}
       <NotificationSettingsPanel />
@@ -330,15 +343,10 @@ export default function SettingsCare() {
         <CarePanel view="all" label="Laundry Care Guide" />
       </section>
 
-      {/* Earlier features: hidden from the menu, nothing deleted */}
       <details className="rounded-3xl border-2 border-border p-5">
-        <summary className="min-h-[44px] cursor-pointer text-lg font-semibold">Earlier features</summary>
-        <p className="my-3 text-sm text-muted-foreground">
-          These are from the previous version. They're hidden from the main menu to keep things simple, and all of your
-          data is still saved.
-        </p>
+        <summary className="min-h-[44px] cursor-pointer text-lg font-semibold">More tools</summary>
         <ul className="space-y-1">
-          {ARCHIVED_LINKS.map(([label, page]) => (
+          {MORE_TOOLS.map(([label, page]) => (
             <li key={page}>
               <Link to={createPageUrl(page)} className="block min-h-[48px] py-3 text-base underline underline-offset-4">
                 {label}

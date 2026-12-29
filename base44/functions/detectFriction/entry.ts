@@ -6,7 +6,7 @@ Deno.serve(async (req) => {
     const payload = await req.json();
     
     const { entity_id } = payload.event;
-    const loadData = payload.data;
+    let loadData = payload.data;
 
     if (!loadData || payload.payload_too_large) {
       const loads = await base44.entities.Load.filter({ id: entity_id });

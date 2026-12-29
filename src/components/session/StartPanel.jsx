@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
 import { usePrefs, setPrefs } from "@/lib/sessionPrefs";
+import { LOAD_TYPES } from "@/lib/loads";
 import { useTodayPlannedLoads } from "@/hooks/useTodayPlannedLoads";
 import LoadCountField from "@/components/laundry/LoadCountField";
 import { BigButton, Chip, MinutesStepper } from "@/components/session/ui";
@@ -11,9 +12,13 @@ import { BigButton, Chip, MinutesStepper } from "@/components/session/ui";
 // left blank, and starting the washer never waits for it. A number already planned on today's
 // calendar is offered as a starting point, which is the only link between the two — the session
 // works exactly the same with no calendar at all.
-export default function StartPanel({ onStarted }) {
+//
+// `loadId` / `isNew` come from the Session screen's address, so starting a fresh load never reuses
+// the one already on screen.
+export default function StartPanel({ loadId = null, isNew = false, onStarted }) {
   const prefs = usePrefs();
-  const { actions, pending } = useLaundrySession();
+  const { actions, pending } = useLaundrySession({ loadId, isNew });
+  const [loadType, setLoadType] = useState("mixed");
   const [minutes, setMinutes] = useState(prefs.defaultWashMinutes);
   const [failed, setFailed] = useState(false);
 
@@ -35,9 +40,13 @@ export default function StartPanel({ onStarted }) {
   const start = async () => {
     setFailed(false);
     try {
-      await actions.startWash(minutes, plannedLoads ? { planned_loads: plannedLoads } : undefined);
+      // What is in this load and how many are planned are both optional, and both are saved with it.
+      const saved = await actions.startWash(minutes, {
+        ...(plannedLoads ? { planned_loads: plannedLoads } : {}),
+        load_type: loadType,
+      });
       setPrefs({ defaultWashMinutes: minutes });
-      if (onStarted) onStarted();
+      if (onStarted) onStarted(saved);
     } catch {
       setFailed(true);
     }
@@ -54,6 +63,14 @@ export default function StartPanel({ onStarted }) {
         Put your clothes in the washer and start it. Then set about how long the cycle takes and tap the button so we can
         start counting.
       </p>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="What's in this load?">
+        {LOAD_TYPES.map((t) => (
+          <Chip key={t.id} pressed={loadType === t.id} onClick={() => setLoadType(t.id)}>
+            {t.chip}
+          </Chip>
+        ))}
+      </div>
 
       <MinutesStepper
         id="wash-minutes"

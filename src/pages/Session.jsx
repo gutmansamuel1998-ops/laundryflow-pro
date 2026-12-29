@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPageUrl } from "@/utils";
 import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession, useCompletedCount } from "@/hooks/useLaundrySession";
 import { useNow } from "@/hooks/useNow";
+import { loadName } from "@/lib/loads";
+import LoadBoard from "@/components/laundry/LoadBoard";
 import { usePrefs, setPrefs, animationsEnabled } from "@/lib/sessionPrefs";
 import {
   DEFAULTS,
@@ -22,9 +24,8 @@ import {
 } from "@/lib/laundrySession";
 import { DEFAULT_FABRIC, FABRIC_OPTIONS, fabricDryHint, fabricDryMinutes } from "@/lib/airDryTimes";
 import { describeLoadPlan, nextLoadPlan } from "@/lib/loadPlan";
-import { canStartIn, loadLabel } from "@/lib/concurrentLoads";
+import { canStartIn, loadLabel, waitNote } from "@/lib/concurrentLoads";
 import SessionTimer from "@/components/session/SessionTimer";
-import ConcurrentLoads from "@/components/session/ConcurrentLoads";
 import StartSecondLoad from "@/components/session/StartSecondLoad";
 import BubblesCard from "@/components/session/BubblesCard";
 import SockMatch from "@/components/session/SockMatch";
@@ -45,12 +46,13 @@ const GAME_PAUSE_REASON = {
 function StepList({ phase }) {
   const current = PHASE_INFO[phase]?.step ?? 0;
   return (
-    <ol aria-label="Laundry steps" className="flex items-start justify-between gap-1">
+    <div className="step-tracker">
+    <ol aria-label="Laundry steps" className="step-tracker__list flex items-start justify-between gap-1">
       {STEPS.map((s, i) => {
         const done = i < current;
         const isNow = i === current && phase !== "done";
         return (
-          <li key={s.id} aria-current={isNow ? "step" : undefined} className="flex flex-1 flex-col items-center text-center">
+          <li key={s.id} aria-current={isNow ? "step" : undefined} className="step-tracker__item flex flex-1 flex-col items-center text-center">
             <span
               className={
                 "flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm font-bold " +
@@ -63,7 +65,7 @@ function StepList({ phase }) {
             >
               {done ? "✓" : i + 1}
             </span>
-            <span className={"mt-1 text-xs " + (isNow ? "font-bold" : "")}>
+            <span className={"step-tracker__label mt-1 text-xs " + (isNow ? "font-bold" : "")}>
               {s.label}
               <span className="sr-only">{done ? " (done)" : isNow ? " (current step)" : ""}</span>
             </span>
@@ -71,6 +73,7 @@ function StepList({ phase }) {
         );
       })}
     </ol>
+    </div>
   );
 }
 
@@ -125,7 +128,7 @@ function Celebration({ count, finished, otherLabel, onContinue, canStartAnother 
           Back to {otherLabel}
         </BigButton>
       )}
-      {nextPlan ? (
+      {nextPlan && canStartAnother ? (
         <BigButton onClick={() => onStartNext(nextPlan)}>Start load {nextPlan.load_index}</BigButton>
       ) : canStartAnother ? (
         <BigButton onClick={onAgain}>Start another load</BigButton>
@@ -141,8 +144,17 @@ function Celebration({ count, finished, otherLabel, onContinue, canStartAnother 
 }
 
 export default function Session() {
-  const { loads, load, selectLoad, isLoading, pending, error, clearError, actions, readOnly, showingSaved } =
-    useLaundrySession();
+  // Which load this screen works on lives in the address, so a refresh, a back tap or a reminder
+  // always lands on the same load instead of whichever one happens to be most urgent.
+  const [params, setParams] = useSearchParams();
+  const loadId = params.get("load");
+  const isNew = params.get("new") === "1";
+  const { load, loads, isLoading, pending, error, clearError, actions, readOnly, showingSaved } = useLaundrySession({
+    loadId,
+    isNew,
+  });
+  const showLoad = (id) => setParams(id ? { load: id } : {}, { replace: true });
+  const startAnother = () => setParams({ new: "1" }, { replace: true });
   const queryClient = useQueryClient();
   const prefs = usePrefs();
   const count = useCompletedCount();
@@ -171,6 +183,22 @@ export default function Session() {
   // Which fabric is on the rack. Only used while air-drying: it sets a realistic check-in length
   // (towels take longer than synthetics) instead of one generic default for everything.
   const [fabric, setFabric] = useState(DEFAULT_FABRIC);
+
+  // Stay on one load: once shown, its id goes in the address, so a change in which load is most urgent
+  // never swaps the buttons under the person's finger. A load that has gone is dropped from the address.
+  useEffect(() => {
+    if (isLoading || isNew || justCompleted) return;
+    if (!loadId && load) showLoad(load.id);
+    else if (loadId && !load && loads.length > 0) showLoad(null);
+  }, [isLoading, isNew, justCompleted, loadId, load?.id, loads.length]);
+
+  // Choices made for one load never carry over to another.
+  useEffect(() => {
+    if (load) setJustCompleted(false); // a finished-load celebration ends when another load is on screen
+    setConfirmCancel(false);
+    setAirDry(false);
+    setDryMinutes(prefs.defaultDryMinutes);
+  }, [load?.id]);
 
   // Air-drying is read from the saved record, so the wording stays right after a refresh or on
   // another device. In the dryer-setup step nothing is saved yet, so the toggle decides.
@@ -262,6 +290,8 @@ export default function Session() {
             act(async () => {
               setFinishedLoad(null);
               setJustCompleted(false);
+              // A fresh start screen, never a reuse of the load that just finished.
+              startAnother();
             })
           }
         />
@@ -270,6 +300,10 @@ export default function Session() {
   }
 
   const waiting = phase !== "none" && phase !== "ready" && phase !== "done";
+  const dryerNote = isNew ? "" : waitNote(loads, load, now);
+  // A second load is only offered once this one has left the washer, and only while the washer is free.
+  const offerSecond =
+    !!load && !readOnly && ["dryer_setup", "dry_running", "dry_elapsed", "put_away"].includes(phase) && canStartIn(loads, "washer").ok;
   const gamePaused = !isTimedPhase(phase);
 
   return (
@@ -295,12 +329,31 @@ export default function Session() {
           {/* Only shown when the person said they plan more than one load. */}
           {planLabel && <p className="mt-1 text-sm font-medium text-muted-foreground">{planLabel}</p>}
         </div>
+        {/* Two or more loads: all their timers side by side. Tapping one shows its step below. */}
+        {loads.length > 1 && <LoadBoard loads={loads} selectedId={isNew ? null : load?.id} onOpen={showLoad} />}
+        {/* The clothes are out of the washer but the dryer is still busy with another load. */}
+        {dryerNote && (
+          <p role="status" className="rounded-2xl border-2 border-border p-4 text-base">
+            {dryerNote}
+          </p>
+        )}
+        {loads.length > 0 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={loads.length > 1 ? "Add a load" : "Your loads"}>
+            {loads.length === 1 && loads.map((l) => (
+              <Chip key={l.id} pressed={!isNew && load?.id === l.id} onClick={() => showLoad(l.id)}>
+                {loadName(l, loads)}
+              </Chip>
+            ))}
+            {/* Hidden while the fuller "Washer free? Start ..." button is offered below. */}
+            {!offerSecond && (
+              <Chip pressed={isNew} onClick={startAnother}>
+                + New load
+              </Chip>
+            )}
+          </div>
+        )}
         <StepList phase={phase} />
       </header>
-
-      {/* Both loads at once, each with its own time left. Nothing here changes the laundry: it only
-          chooses which load the steps below belong to. */}
-      <ConcurrentLoads loads={loads} focusedId={load?.id} now={now} onSelect={selectLoad} />
 
       {/* Native app only: with no connection the screen is view-only. Nothing is changed or queued. */}
       {readOnly && (
@@ -338,7 +391,12 @@ export default function Session() {
       <section aria-label="Next step" className="space-y-3">
         {(phase === "none" || phase === "ready") && (
           <Panel>
-            <StartPanel />
+            <StartPanel
+              key={load?.id || "new"}
+              loadId={loadId}
+              isNew={isNew}
+              onStarted={(saved) => showLoad(saved?.id || load?.id)}
+            />
           </Panel>
         )}
 
@@ -445,9 +503,15 @@ export default function Session() {
                 act(async () => {
                   // Read the plan before completing: afterwards this load is no longer active.
                   const finished = load ? { ...load } : null;
-                  await actions.complete();
-                  setFinishedLoad(finished);
+                  // Set first: the load leaves the list as soon as the change is made.
                   setJustCompleted(true);
+                  try {
+                    await actions.complete();
+                    setFinishedLoad(finished);
+                  } catch (failure) {
+                    setJustCompleted(false);
+                    throw failure;
+                  }
                 })
               }
             >
@@ -464,14 +528,11 @@ export default function Session() {
 
       {/* A second load is only ever offered, never assumed. It appears once this load has left the
           washer, and only while the washer really is free. */}
-      {load &&
-        !readOnly &&
-        ["dryer_setup", "dry_running", "dry_elapsed", "put_away"].includes(phase) &&
-        canStartIn(loads, "washer").ok && <StartSecondLoad />}
+      {offerSecond && <StartSecondLoad />}
 
       {/* Care guidance for this stage: offered, never imposed. Collapsed by default; keyed by view so a
           new stage starts collapsed. Reads no timer state, so opening it cannot affect the countdown. */}
-      {care && <CarePanel key={care.view} view={care.view} label={care.label} />}
+      {care && <CarePanel key={care.view} view={care.view} label={care.label} headingLevel={2} />}
 
       {/* ── Optional game: never required, pauses when a timer ends ───────────── */}
       {waiting && prefs.showGame && (

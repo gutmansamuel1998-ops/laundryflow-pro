@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Package, Plus, Droplet, AlertCircle, Trash2, RefreshCw, Calendar, TrendingDown, ShoppingCart, ScanLine, BarChart2, LayoutDashboard, Lock } from "lucide-react";
+import { Package, Plus, Droplet, AlertCircle, Trash2, RefreshCw, Calendar, TrendingDown, ShoppingCart, ScanLine, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
@@ -247,14 +247,14 @@ export default function Supplies() {
         )}
       </AnimatePresence>
       <div className="max-w-2xl mx-auto px-5 pt-8" aria-busy={isLoading}>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Supply Inventory</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Track your laundry supplies
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {shoppingItems.length > 0 && (
               <Button
                 variant="outline"
@@ -272,28 +272,8 @@ export default function Supplies() {
             )}
             <Button
               variant="outline"
-              onClick={() => navigate(createPageUrl("SupplyDashboard"))}
-              aria-label="Go to Supply Dashboard"
-              className="rounded-xl"
-              size="sm"
-            >
-              <LayoutDashboard className="w-4 h-4 mr-1" aria-hidden="true" />
-              Dashboard
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(createPageUrl("SupplyAnalytics"))}
-              aria-label="View Supply Usage Trends"
-              className="rounded-xl"
-              size="sm"
-            >
-              <BarChart2 className="w-4 h-4 mr-1" aria-hidden="true" />
-              Trends
-            </Button>
-            <Button
-              variant="outline"
               onClick={() => isPremium ? setShowScanner(true) : navigate(createPageUrl("Premium"))}
-              aria-label={isPremium ? "Scan product barcode" : "Upgrade to Premium to use barcode scanner"}
+              aria-label={isPremium ? "Scan product barcode" : "Scan: upgrade to Premium to use the barcode scanner"}
               className="rounded-xl"
               size="sm"
             >
@@ -302,7 +282,7 @@ export default function Supplies() {
             </Button>
             <Button
               onClick={() => setShowAddForm(!showAddForm)}
-              aria-label={showAddForm ? "Hide add supply form" : "Add a new supply"}
+              aria-label={showAddForm ? "Add: hide the new supply form" : "Add a new supply"}
               className="rounded-xl"
               size="sm"
             >
@@ -427,7 +407,7 @@ export default function Supplies() {
           <Card className="p-12 text-center border-0 shadow-sm">
             <Package className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" aria-hidden="true" />
             <p className="text-muted-foreground mb-4">No supplies tracked yet</p>
-            <Button onClick={() => setShowAddForm(true)} variant="outline" className="rounded-xl">
+            <Button onClick={() => setShowAddForm(true)} variant="outline" className="h-auto min-h-10 max-w-full whitespace-normal rounded-xl">
               <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
               Add Your First Supply
             </Button>

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import LoadCard from "@/components/laundry/LoadCard";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -46,7 +46,7 @@ export default function Loads() {
         <h1 className="text-2xl font-semibold tracking-tight mb-8">Loads</h1>
 
         <Tabs value={tab} onValueChange={setTab} className="mb-8" aria-busy={isLoading}>
-          <TabsList className="w-full bg-muted/50 rounded-2xl p-1">
+          <TabsList className="flex h-auto w-full flex-wrap bg-muted/50 rounded-2xl p-1">
             <TabsTrigger value="active" className="flex-1 rounded-xl data-[state=active]:shadow-sm">
               Active ({activeLoads.length})
             </TabsTrigger>
@@ -54,7 +54,7 @@ export default function Loads() {
               History ({completedLoads.length})
             </TabsTrigger>
           </TabsList>
-        </Tabs>
+          <TabsContent value={tab}>
 
         {isLoading ? (
           <div className="flex justify-center py-20" role="status">
@@ -71,7 +71,7 @@ export default function Loads() {
                     <LoadCard
                       key={load.id}
                       load={load}
-                      onClick={(l) => navigate(createPageUrl("LaundryMode") + `?loadId=${l.id}`)}
+                      onClick={(l) => navigate(createPageUrl("Session") + `?load=${l.id}`)}
                     />
                   ))
                 )}
@@ -127,6 +127,8 @@ export default function Loads() {
             )}
           </motion.div>
         )}
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

@@ -7,25 +7,38 @@
 @layer base {
   :root {
     --font-lexend: 'Lexend', sans-serif;
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 200 33% 97%;
+    --foreground: 212 35% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 212 35% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 18%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --popover-foreground: 212 35% 11%;
+    --primary: 200 90% 19%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 200 28% 92%;
+    --secondary-foreground: 212 35% 11%;
+    --muted: 200 25% 93%;
+    --muted-foreground: 210 20% 22%;
+    --accent: 197 50% 90%;
+    --accent-foreground: 200 90% 16%;
+    --destructive: 0 72% 36%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 203 22% 80%;
+    --input: 205 18% 42%;
+    --ring: 200 90% 19%;
+    /* Status colours (Home status card): a pale tint, an edge and a strong text/icon colour for each state. */
+    --status-needs-bg: 197 55% 91%;
+    --status-needs-edge: 200 90% 19%;
+    --status-needs-strong: 200 90% 19%;
+    --status-running-bg: 214 28% 93%;
+    --status-running-edge: 214 22% 42%;
+    --status-running-strong: 214 35% 24%;
+    --status-done-bg: 142 32% 92%;
+    --status-done-edge: 150 50% 26%;
+    --status-done-strong: 152 62% 20%;
+    --status-notice-bg: 40 85% 91%;
+    --status-notice-edge: 30 80% 30%;
+    --status-notice-strong: 28 90% 22%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -43,25 +56,37 @@
   }
 
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 80%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --background: 210 35% 8%;
+    --foreground: 200 20% 96%;
+    --card: 210 32% 11%;
+    --card-foreground: 200 20% 96%;
+    --popover: 210 32% 11%;
+    --popover-foreground: 200 20% 96%;
+    --primary: 195 75% 70%;
+    --primary-foreground: 210 40% 8%;
+    --secondary: 210 25% 17%;
+    --secondary-foreground: 200 20% 96%;
+    --muted: 210 25% 16%;
+    --muted-foreground: 200 18% 80%;
+    --accent: 205 35% 20%;
+    --accent-foreground: 195 75% 85%;
+    --destructive: 0 70% 62%;
+    --destructive-foreground: 210 40% 8%;
+    --border: 210 20% 24%;
+    --input: 205 15% 55%;
+    --ring: 195 75% 70%;
+    --status-needs-bg: 200 45% 16%;
+    --status-needs-edge: 195 75% 70%;
+    --status-needs-strong: 195 75% 78%;
+    --status-running-bg: 214 25% 18%;
+    --status-running-edge: 214 25% 65%;
+    --status-running-strong: 214 40% 82%;
+    --status-done-bg: 150 30% 15%;
+    --status-done-edge: 150 45% 58%;
+    --status-done-strong: 150 50% 75%;
+    --status-notice-bg: 38 40% 16%;
+    --status-notice-edge: 38 80% 60%;
+    --status-notice-strong: 38 85% 75%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -98,19 +123,32 @@
   --card-foreground: 0 0% 0%;
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 0%;
-  --primary: 221 100% 25%;
+  --primary: 200 100% 15%;
   --primary-foreground: 0 0% 100%;
   --secondary: 0 0% 88%;
   --secondary-foreground: 0 0% 0%;
   --muted: 0 0% 90%;
   --muted-foreground: 0 0% 15%;
-  --accent: 221 100% 25%;
+  --accent: 200 100% 15%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 100% 35%;
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 0%;
   --input: 0 0% 0%;
-  --ring: 221 100% 25%;
+  --ring: 200 100% 15%;
+  /* Strict: white with black edges. The icon and the words tell the states apart. */
+  --status-needs-bg: 0 0% 100%;
+  --status-needs-edge: 0 0% 0%;
+  --status-needs-strong: 0 0% 0%;
+  --status-running-bg: 0 0% 100%;
+  --status-running-edge: 0 0% 0%;
+  --status-running-strong: 0 0% 0%;
+  --status-done-bg: 0 0% 100%;
+  --status-done-edge: 0 0% 0%;
+  --status-done-strong: 0 0% 0%;
+  --status-notice-bg: 0 0% 100%;
+  --status-notice-edge: 0 0% 0%;
+  --status-notice-strong: 0 0% 0%;
 }
 
 /* Dyslexia-friendly font mode */
@@ -141,6 +179,100 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border-width: 0;
+}
+
+/* Focus is never left under the fixed bottom navigation (WCAG 2.2 SC 2.4.11).
+   --bottom-nav-h is measured and set by Layout.jsx; 5rem is only the fallback.
+   P8.8: the round "Send feedback" button floats 0.75rem above the bar and is 3rem tall, so 3.75rem more is kept clear
+   (on a short screen at large text it otherwise covered part of a focused control), plus 1rem of breathing room. */
+html {
+  scroll-padding-bottom: calc(var(--bottom-nav-h, 5rem) + 4.75rem);
+  /* Same idea at the top: while the Session timer card is pinned, SessionTimer.jsx publishes its height here. */
+  scroll-padding-top: var(--sticky-top-h, 0px);
+}
+
+/* Feedback sheet (P8.9): never taller than the screen; when large text makes it taller, the sheet itself scrolls
+   (its header is sticky). 100vh first as the fallback, 100dvh where the browser knows the real visible height. */
+.feedback-sheet {
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Minutes stepper ("−  [ 35 ] min  +"): one row while there is room, otherwise the number gets its own row and the
+   two buttons sit side by side beneath it, so the controls can never overlap. The query is in rem (it tracks the
+   text-size setting) and measures the stepper's own width, not the screen's. Nothing is shrunk or hidden. */
+.minutes-stepper {
+  container-type: inline-size;
+}
+
+.minutes-stepper .minutes-stepper__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@container (max-width: 17.5rem) {
+  .minutes-stepper .minutes-stepper__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    row-gap: 0.75rem;
+    column-gap: 0.75rem;
+  }
+  .minutes-stepper .minutes-stepper__value {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .minutes-stepper .minutes-stepper__dec {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: end;
+  }
+  .minutes-stepper .minutes-stepper__inc {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* Session step tracker: five columns while there is room, a vertical list when there is not (large text or a
+   narrow screen). The query is in rem on purpose: rem tracks the app's text-size setting, so the switch happens
+   at the same point at every text size. Nothing is hidden, clipped or shrunk. */
+.step-tracker {
+  container-type: inline-size;
+}
+
+@container (max-width: 14rem) {
+  .step-tracker .step-tracker__list {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+  .step-tracker .step-tracker__item {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    text-align: left;
+  }
+  .step-tracker .step-tracker__label {
+    margin-top: 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+/* At very large text a single long word (a heading such as "laundry?") can be wider than a small screen.
+   Let it break rather than push the page sideways (WCAG 1.4.4 / 1.4.10). Has no effect while words fit. */
+body {
+  overflow-wrap: break-word;
 }
 
 /* WCAG focus-visible — applies to all interactive elements */
@@ -243,24 +375,76 @@ textarea,
    initialiser. Mirrors the .dark values above and leaves high contrast alone. */
 @media (prefers-color-scheme: dark) {
   :root:not(.high-contrast) {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 80%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --background: 210 35% 8%;
+    --foreground: 200 20% 96%;
+    --card: 210 32% 11%;
+    --card-foreground: 200 20% 96%;
+    --popover: 210 32% 11%;
+    --popover-foreground: 200 20% 96%;
+    --primary: 195 75% 70%;
+    --primary-foreground: 210 40% 8%;
+    --secondary: 210 25% 17%;
+    --secondary-foreground: 200 20% 96%;
+    --muted: 210 25% 16%;
+    --muted-foreground: 200 18% 80%;
+    --accent: 205 35% 20%;
+    --accent-foreground: 195 75% 85%;
+    --destructive: 0 70% 62%;
+    --destructive-foreground: 210 40% 8%;
+    --border: 210 20% 24%;
+    --input: 205 15% 55%;
+    --ring: 195 75% 70%;
+    --status-needs-bg: 200 45% 16%;
+    --status-needs-edge: 195 75% 70%;
+    --status-needs-strong: 195 75% 78%;
+    --status-running-bg: 214 25% 18%;
+    --status-running-edge: 214 25% 65%;
+    --status-running-strong: 214 40% 82%;
+    --status-done-bg: 150 30% 15%;
+    --status-done-edge: 150 45% 58%;
+    --status-done-strong: 150 50% 75%;
+    --status-notice-bg: 38 40% 16%;
+    --status-notice-edge: 38 80% 60%;
+    --status-notice-strong: 38 85% 75%;
   }
+}
+
+/* ─── P8.11 ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A fieldset's default minimum width is its widest unbreakable content, which pushed the Sock Match "Game sound" panel
+   2px past the screen edge at 320 px wide and 200% text (a sideways scrollbar). Letting it shrink to its container
+   fixes that without changing anything else. */
+fieldset {
+  min-width: 0;
+}
+
+/* The page heading that receives focus after navigation (see RouteA11y) is not interactive, so it needs no ring. */
+main h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Tight screens. Layout.jsx sets data-tight on <html> when the screen is fewer than 14 text-widths wide (320 px at
+   150% or 200% text, 360 px and 390 px at 200%). Sideways padding is written in rem, so at 200% a "px-6" button
+   spent 96 px of a 320 px screen on padding alone and its label wrapped to a few letters per line (buttons 552 to 720 px
+   tall). Here only the SIDEWAYS padding of containers, cards and buttons is capped at a few pixels. Text size, line height,
+   vertical padding, minimum heights and touch-target sizes are untouched, and nothing is hidden. */
+html[data-tight] main .px-4 { padding-inline: min(1rem, 12px); }
+html[data-tight] main .px-5 { padding-inline: min(1.25rem, 14px); }
+html[data-tight] main .px-6 { padding-inline: min(1.5rem, 14px); }
+html[data-tight] main .p-3 { padding-inline: min(0.75rem, 10px); }
+html[data-tight] main .p-4 { padding-inline: min(1rem, 12px); }
+html[data-tight] main .p-5 { padding-inline: min(1.25rem, 14px); }
+html[data-tight] main .p-6 { padding-inline: min(1.5rem, 14px); }
+/* The pinned Session timer bleeds out of the page's side padding with -mx-5; it must bleed by exactly the capped amount. */
+html[data-tight] main .-mx-5 { margin-inline: calc(-1 * min(1.25rem, 14px)); }
+/* A toast keeps 52 px on the right for its 44 px Close button. */
+html[data-tight] [role="status"][aria-label="Notifications"] > .group { padding: 14px 52px 14px 14px; }
+
+/* Tight screens: library buttons never wrap their label and have a fixed height, so a long label pushed the page
+   sideways. Let it wrap and the button grow. */
+html[data-tight] main button.whitespace-nowrap {
+  white-space: normal;
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
 }

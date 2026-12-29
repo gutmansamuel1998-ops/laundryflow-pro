@@ -12,28 +12,36 @@ import { mostUrgentLoad } from "@/lib/concurrentLoads";
 import { getAttention } from "@/lib/homeAttention";
 import { morningStillDryingLine } from "@/lib/airDryTimes";
 import AttentionCard from "@/components/home/AttentionCard";
-import RunningLoadsCard from "@/components/home/RunningLoadsCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import IroningQueueCard from "@/components/home/IroningQueueCard";
 import { IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
 import CarePanel from "@/components/session/CarePanel";
 import { useCalendarSummary } from "@/hooks/useCalendarSummary";
+import { attentionDays } from "@/lib/calendarSchedule";
+import ActiveLoads from "@/components/laundry/ActiveLoads";
 import { useMarkPickupCollected } from "@/hooks/usePickupCollected";
 
-// V1 Home: a single "Needs Your Attention" card built from the existing laundry session and
-// laundry-day preferences. Starting and running laundry lives in the Laundry Session tab.
+// V1 Home: a single "Needs Your Attention" card built from the laundry session in progress and the
+// Laundry Calendar. Starting and running laundry lives in the Laundry Session tab.
 // The previous (feature-heavy) Home is preserved at /LegacyHome.
 export default function Home() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { loads, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
-  const { summary: calendarSummary, pickup, week: weekSummary } = useCalendarSummary();
+  const {
+    summary: calendarSummary,
+    hasEntries,
+    pickup,
+    week: weekSummary,
+    loading: calendarLoading,
+    failed: calendarFailed,
+  } = useCalendarSummary();
   const markPickupCollected = useMarkPickupCollected();
 
   // Two loads can be running at once, so the clock follows all of them. The attention card still
-  // speaks about ONE load — the one that most deserves a mention — while the line below it answers
-  // "how are both of them doing?".
+  // speaks about ONE load — the one that most deserves a mention — while "Your Loads" below it shows
+  // every load side by side.
   const timedEnds = loads
     .filter((l) => l.current_state === "washing" || l.current_state === "drying")
     .map((l) => getTimer(l, 0)?.endMs)
@@ -50,9 +58,16 @@ export default function Home() {
     load,
     phase: getPhase(load, now),
     timer: getTimer(load, now),
-    contextLoading: context.daysLoading || context.completedLoading,
-    contextFailed: context.daysFailed || context.completedFailed,
-    preferredDays: context.preferredDays,
+    contextLoading: context.completedLoading || !!calendarLoading,
+    contextFailed: context.completedFailed || !!calendarFailed,
+    // The calendar decides which day counts as laundry day as soon as it holds anything; the older
+    // weekday preference only applies to an account with no calendar entries at all.
+    preferredDays: attentionDays({
+      hasEntries,
+      scheduledToday: calendarSummary.kind === "today",
+      preferredDays: [],
+      todayIndex: new Date().getDay(),
+    }),
     pickup,
     completedToday: context.completedToday,
     todayIndex: new Date().getDay(),
@@ -75,7 +90,7 @@ export default function Home() {
       navigate(createPageUrl("LaundryCalendar"));
       return;
     }
-    navigate(createPageUrl("Session"));
+    navigate(createPageUrl("Session") + (load ? `?load=${load.id}` : ""));
   };
 
   return (
@@ -104,9 +119,6 @@ export default function Home() {
           </h2>
           <AttentionCard attention={attention} onAction={handleAttentionAction} />
 
-          {/* Two loads running at once: both, with their own time left. Shown only then. */}
-          <RunningLoadsCard loads={loads} now={now} />
-
           {/* Plain text rather than a live region: nothing has changed, the clothes are simply
               still out, and that is worth saying once without interrupting. */}
           {morningNote && (
@@ -117,13 +129,19 @@ export default function Home() {
           )}
         </section>
 
+        <ActiveLoads
+          loads={loads}
+          onOpen={(id) => navigate(createPageUrl("Session") + `?load=${id}`)}
+          onStartAnother={() => navigate(createPageUrl("Session") + "?new=1")}
+        />
+
         <CalendarCard summary={calendarSummary} week={weekSummary} />
 
         {/* What is waiting to be ironed, named rather than counted. The whole card opens the queue,
             so nothing can be marked done by accident from Home. */}
         <IroningQueueCard />
 
-        <CarePanel view="all" label="Laundry Care Guide" />
+        <CarePanel view="all" label="Laundry Care Guide" headingLevel={2} />
       </div>
     </>
   );

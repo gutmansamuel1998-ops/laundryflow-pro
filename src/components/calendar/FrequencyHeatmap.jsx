@@ -40,11 +40,11 @@ export default function FrequencyHeatmap({ month, schedules }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <p className="text-sm font-semibold">Laundry Frequency</p>
         <div className="flex gap-3 text-xs text-muted-foreground">
           <span>{totalSessions} scheduled</span>
-          <span className="text-green-600">{completedSessions} done</span>
+          <span className="text-green-800 dark:text-green-300">{completedSessions} done</span>
         </div>
       </div>
 

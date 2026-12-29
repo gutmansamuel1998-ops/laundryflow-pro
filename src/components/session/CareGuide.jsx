@@ -76,7 +76,9 @@ const ART = {
   ),
 };
 
-export default function CareGuide({ view = "all" }) {
+// headingLevel keeps the heading outline in order: 2 directly under a page h1, 3 inside a section.
+export default function CareGuide({ view = "all", headingLevel = 3 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const config = CARE_VIEWS[view] || CARE_VIEWS.all;
   const symbols = getCareSymbols(view);
   const tips = getCareTips(view);
@@ -84,15 +86,15 @@ export default function CareGuide({ view = "all" }) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="mb-2 text-lg font-semibold">{config.title}</h3>
+        <Heading className="mb-2 text-lg font-semibold">{config.title}</Heading>
         <p className="mb-3 text-sm text-muted-foreground">
           Symbols vary a little between regions. The tag on your garment is always the authority.
         </p>
         <ul className="space-y-3">
           {symbols.map((s) => (
-            <li key={s.id} className="flex items-start gap-4 rounded-2xl border-2 border-border p-4">
+            <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 rounded-2xl border-2 border-border p-4">
               <div className="shrink-0">{ART[s.id]}</div>
-              <div>
+              <div className="min-w-0 flex-1 basis-[10rem]">
                 <p className="font-semibold">{s.name}</p>
                 <p className="text-sm">{s.meaning}</p>
               </div>
@@ -102,7 +104,7 @@ export default function CareGuide({ view = "all" }) {
       </div>
 
       <div>
-        <h3 className="mb-2 text-lg font-semibold">Simple care basics</h3>
+        <Heading className="mb-2 text-lg font-semibold">Simple care basics</Heading>
         <ul className="list-disc space-y-2 pl-6 text-base">
           {tips.map((t) => (
             <li key={t.id}>{t.text}</li>

@@ -24,7 +24,10 @@ async function fetchActiveLoads() {
 // exactly as it always has. When a second load is started while the first is still running, `loads`
 // holds both and `load` is the one the screen is working on (`selectLoad`). Every transition below is
 // triggered by an explicit user action; nothing here advances a stage because a timer ended.
-export function useLaundrySession() {
+//
+// Several loads can run at once. Pass `loadId` to work on one of them (the Session screen keeps it in
+// the address), or `isNew` to start another; with neither, `load` is the oldest active load.
+export function useLaundrySession({ loadId = null, isNew = false } = {}) {
   const qc = useQueryClient();
   const native = isNativePlatform();
   const owner = useOwnerKey();
@@ -51,9 +54,11 @@ export function useLaundrySession() {
   );
 
   const serverLoads = useMemo(() => (Array.isArray(query.data) ? C.activeLoads(query.data) : []), [query.data]);
+  // Offline there is only the one saved copy to show, whichever load was asked for.
   const loads = serverLoads.length || !cached ? serverLoads : [cached];
-  // The load the screens work on: the one chosen, or the oldest active load.
-  const load = C.focusedLoad(loads, selectedId);
+  // The load the screens work on: the one chosen (in the address, or by tapping a load), or the oldest
+  // active load. `isNew` means "start a new load", so nothing is focused.
+  const load = isNew ? null : C.focusedLoad(loads, loadId || selectedId);
   // While offline the laundry is view-only: no change can be queued and replayed later.
   const readOnly = offline;
   const showingSaved = !!cached && serverLoads.length === 0;
@@ -98,12 +103,16 @@ export function useLaundrySession() {
 
   const liveActions = {
     // Start the washer timer. Reuses a never-started legacy load, otherwise creates a new one.
-    // `plan` is optional ({ planned_loads, load_index }): saying how many loads you plan is never
-    // required, and leaving it out saves a record with no plan fields at all.
+    // `plan` is optional ({ planned_loads, load_index, load_type }): saying how many loads you plan or
+    // what is in this one is never required, and leaving it out saves a record with no plan fields at all.
     startWash: async (minutes, plan) => {
       const now = Date.now();
-      if (load) return apply(S.startWashUpdate(load, minutes, now, plan));
-      return create.mutateAsync(S.newLoadPayload(minutes, now, plan));
+      // The load type picked on the start screen ("Towels") is saved on the record itself.
+      const loadType = plan && plan.load_type ? { load_type: plan.load_type } : {};
+      if (load) return apply({ ...S.startWashUpdate(load, minutes, now, plan), ...loadType });
+      // A letter is only needed when another load is already going.
+      const label = loads.length ? C.nextLoadLabel(loads) : undefined;
+      return create.mutateAsync({ ...S.newLoadPayload(minutes, now, plan, label), ...loadType });
     },
     // Start a SECOND load in the free machine while another one is still running. Always a new
     // record, and it carries the next free letter so the two loads can be told apart.
@@ -111,7 +120,8 @@ export function useLaundrySession() {
       if (!C.canStartIn(loads, "washer").ok) throw new Error("washer_busy");
       const now = Date.now();
       const label = C.nextLoadLabel(loads);
-      return create.mutateAsync(S.newLoadPayload(minutes, now, plan, label));
+      const loadType = plan && plan.load_type ? { load_type: plan.load_type } : {};
+      return create.mutateAsync({ ...S.newLoadPayload(minutes, now, plan, label), ...loadType });
     },
     confirmTransfer: async () => load && apply(S.confirmTransferUpdate(load, Date.now())),
     // The clothes came out of the washer still soaking: a short rinse and spin, then the ordinary

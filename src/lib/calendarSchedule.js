@@ -157,6 +157,13 @@ export function summarizeCalendar(schedules, now = new Date()) {
   };
 }
 
+// Which weekdays should make Home's attention card say "laundry day". The calendar is what Home shows, so once
+// a person has any calendar entry it decides; the older weekday preference only applies when there are none.
+export function attentionDays({ hasEntries, scheduledToday, preferredDays = [], todayIndex }) {
+  if (hasEntries) return scheduledToday ? [todayIndex] : [];
+  return preferredDays;
+}
+
 // How many loads the calendar plans for one day, as a starting suggestion for the session screen.
 //
 // The session asks a single question — "how many loads today?" — so two sessions on the same day add

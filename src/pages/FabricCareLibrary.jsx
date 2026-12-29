@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runPremiumAi } from "@/lib/premiumAi";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import { Search, Upload, Sparkles, X, BookOpen, Camera, Lock, Droplet, ArrowLeft
 import { usePremium } from "@/hooks/usePremium";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { toast } from "@/components/ui/use-toast";
 
 const STAIN_GUIDE = [
   { name: "Red Wine",  emoji: "🍷", category: "Beverages",  tip: "Act fast — blot (don't rub). Apply cold water + salt, then treat with dish soap before washing in cold water." },
@@ -267,36 +269,15 @@ export default function FabricCareLibrary() {
     if (!uploadedImage) return;
     setIsAnalyzing(true);
     setAiResult(null);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedImage });
-    const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a fabric care expert. The user has uploaded a photo of a clothing care tag. 
-Analyze the image and identify ALL laundry care symbols visible on the tag.
-For each symbol found, explain what it means in simple terms and provide practical washing/care advice.
-Also provide an overall care summary for this garment.`,
-      file_urls: [file_url],
-      response_json_schema: {
-        type: "object",
-        properties: {
-          overall_summary: { type: "string" },
-          symbols_found: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                symbol_name: { type: "string" },
-                category: { type: "string" },
-                meaning: { type: "string" },
-                practical_tip: { type: "string" }
-              }
-            }
-          },
-          care_warnings: { type: "array", items: { type: "string" } },
-          recommended_wash_temp: { type: "string" }
-        }
-      }
-    });
-    setAiResult(result);
-    setIsAnalyzing(false);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadedImage });
+      const result = await runPremiumAi("careSymbols", { file_url });
+      setAiResult(result);
+    } catch {
+      toast({ title: "That didn't work", description: "The AI request failed. Please try again." });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const clearUpload = () => {

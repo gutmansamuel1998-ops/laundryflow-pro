@@ -88,7 +88,7 @@ export default function HouseholdManagement() {
             <p className="text-sm text-muted-foreground">
               Household management is designed for the Family laundry profile.
             </p>
-            <Button className="rounded-xl" onClick={() => navigate(createPageUrl("Settings"))}>
+            <Button className="rounded-xl" onClick={() => navigate(createPageUrl("SettingsCare"))}>
               Switch to Family Profile in Settings
             </Button>
           </Card>

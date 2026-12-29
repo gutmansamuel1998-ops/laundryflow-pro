@@ -34,15 +34,15 @@ export default function AdvancedPredictionPanel({ isPremium }) {
   if (!isPremium) {
     return (
       <Card className="p-5 border-0 shadow-sm bg-gradient-to-br from-secondary to-secondary/50 mb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
             <Lock className="w-5 h-5 text-primary" />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1 basis-[8rem]">
             <p className="font-medium text-sm">Advanced Depletion Prediction</p>
             <p className="text-xs text-muted-foreground">AI-powered insights based on your laundry habits</p>
           </div>
-          <Link to={createPageUrl("Settings")}>
+          <Link to={createPageUrl("Premium")}>
             <Button size="sm" className="rounded-xl text-xs">
               <Sparkles className="w-3 h-3 mr-1" />
               Upgrade

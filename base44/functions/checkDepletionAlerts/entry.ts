@@ -12,7 +12,15 @@ Deno.serve(async (req) => {
     // Get all supplies with a depletion estimate
     const supplies = await base44.asServiceRole.entities.Supply.list();
 
+    // Once the estimate recovers, the next low spell may email again.
+    for (const s of supplies) {
+      if (s.depletion_alert_sent && s.estimated_days_remaining > 3) {
+        await base44.asServiceRole.entities.Supply.update(s.id, { depletion_alert_sent: false });
+      }
+    }
+
     const urgentSupplies = supplies.filter(s =>
+      !s.depletion_alert_sent &&
       s.estimated_days_remaining != null &&
       s.estimated_days_remaining <= 3 &&
       s.estimated_days_remaining >= 0
@@ -68,6 +76,9 @@ Deno.serve(async (req) => {
       });
 
       console.log(`Depletion alert sent for ${userSupplies.length} supply item(s)`);
+      for (const s of userSupplies) {
+        await base44.asServiceRole.entities.Supply.update(s.id, { depletion_alert_sent: true });
+      }
       alertsSent++;
     }
 

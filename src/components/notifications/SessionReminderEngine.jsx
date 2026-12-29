@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
 import { useNow } from "@/hooks/useNow";
 import { usePrefs, getPrefs } from "@/lib/sessionPrefs";
@@ -27,6 +28,8 @@ import { snoozeStore } from "@/lib/snoozeStore";
 // - `repeat` decides how long the follow-ups keep coming.
 export default function SessionReminderEngine({ currentPageName }) {
   const { loads } = useLaundrySession();
+  // Which load the Session screen is actually showing, so its own pop-up is never duplicated there.
+  const viewedId = new URLSearchParams(useLocation().search).get("load");
   const prefs = usePrefs();
   const settings = useNotificationSettings();
   const native = isNativePlatform();
@@ -100,9 +103,11 @@ export default function SessionReminderEngine({ currentPageName }) {
       if (!due.notify || !prefs.notificationsEnabled || native) continue;
       if (!isTypeOn(settings, typeFor(load, due.notify.id))) continue;
 
-      // The Home and Session screens already show the same message; avoid a duplicate popup there.
+      // Home lists every load and Session shows the chosen one; avoid a duplicate pop-up on either,
+      // but never let one load's screen silence the other load's reminder.
       const watching =
-        document.visibilityState === "visible" && (currentPageName === "Session" || currentPageName === "Home");
+        document.visibilityState === "visible" &&
+        (currentPageName === "Home" || (currentPageName === "Session" && viewedId === load.id));
       if (watching) continue;
 
       // With both loads running the message says which one it is about; with one load the wording is
@@ -118,6 +123,7 @@ export default function SessionReminderEngine({ currentPageName }) {
     prefs.reminderLevel,
     prefs.notificationsEnabled,
     currentPageName,
+    viewedId,
     native,
     settings,
     snoozed,

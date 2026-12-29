@@ -69,7 +69,7 @@ test("the sync component is mounted once, in the Layout", () => {
 
 test("the native app never shows a duplicate in-page notification", () => {
   assert.match(notify, /if \(isNativePlatform\(\)\) return false;/);
-  assert.match(engine, /prefs\.notificationsEnabled && !native/);
+  assert.match(engine, /!prefs\.notificationsEnabled \|\| native\) continue/);
 });
 
 test("the permission prompt is contextual, optional, native-only and user-triggered", () => {
@@ -90,6 +90,6 @@ test("test notifications are marked so the reminder scheduler leaves them alone"
 });
 
 test("legacy reminder systems are still present (nothing deleted without approval)", () => {
-  assert.match(engine, /showLaundryNotification\(due\.notify\.title/);
+  assert.match(engine, /showLaundryNotification\(title, due\.notify\.body/);
   assert.match(engine, /readFired\(load\)/);
 });

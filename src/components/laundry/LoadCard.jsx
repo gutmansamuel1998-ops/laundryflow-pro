@@ -71,12 +71,12 @@ export default function LoadCard({ load, onClick }) {
         onClick={() => onClick?.(load)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick?.(load); } }}
       >
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${config.color}`} aria-hidden="true">
             <Icon className="w-5 h-5" />
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
+          <div className="min-w-0 flex-1 basis-[8rem]">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="font-semibold text-base">{config.label}</span>
               <Badge variant="secondary" className={`text-xs font-medium ${stateColors[load.current_state]}`}>
                 {stateLabels[load.current_state]}

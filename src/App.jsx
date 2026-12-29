@@ -1,8 +1,9 @@
 import { Toaster } from "@/components/ui/toaster"
+import RouteA11y from '@/components/RouteA11y';
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -16,7 +17,6 @@ import NativeSignIn from '@/components/auth/NativeSignIn';
 // starts before every other page has downloaded. The spinner below is the app's existing one.
 const TagScanner = lazy(() => import('@/pages/TagScanner'));
 const StainGuidance = lazy(() => import('@/pages/StainGuidance'));
-const RoutineBuilder = lazy(() => import('@/pages/RoutineBuilder'));
 const BusinessInfo = lazy(() => import('@/pages/BusinessInfo'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
@@ -24,16 +24,9 @@ const RefundPolicy = lazy(() => import('@/pages/RefundPolicy'));
 const ThankYou = lazy(() => import('@/pages/ThankYou'));
 const Supplies = lazy(() => import('@/pages/Supplies'));
 const ShoppingList = lazy(() => import('@/pages/ShoppingList'));
-const SupplyAnalytics = lazy(() => import('@/pages/SupplyAnalytics'));
-const SupplyDashboard = lazy(() => import('@/pages/SupplyDashboard'));
-const CycleRecommender = lazy(() => import('@/pages/CycleRecommender'));
 const LaundryCalendar = lazy(() => import('@/pages/LaundryCalendar'));
 const Premium = lazy(() => import('@/pages/Premium'));
-const SmartWash = lazy(() => import('@/pages/SmartWash'));
-const SmartPredictions = lazy(() => import('@/pages/SmartPredictions'));
-const SmartPlanner = lazy(() => import('@/pages/SmartPlanner'));
 const StainScanner = lazy(() => import('@/pages/StainScanner'));
-const SmartScheduler = lazy(() => import('@/pages/SmartScheduler'));
 const FabricCareLibrary = lazy(() => import('@/pages/FabricCareLibrary'));
 const LoadPlanner = lazy(() => import('@/pages/LoadPlanner'));
 const DigitalCloset = lazy(() => import('@/pages/DigitalCloset'));
@@ -48,7 +41,20 @@ const LaundryFunds = lazy(() => import('@/pages/LaundryFunds'));
 const Bubbles = lazy(() => import('@/pages/Bubbles'));
 const Session = lazy(() => import('@/pages/Session'));
 const SettingsCare = lazy(() => import('@/pages/SettingsCare'));
-const HomeLegacy = lazy(() => import('@/legacy/HomeLegacy'));
+
+// Retired screens: old links and bookmarks land on the screen that does the job now.
+const RETIRED = {
+  SmartPlanner: '/LaundryCalendar',
+  SmartScheduler: '/LaundryCalendar',
+  RoutineBuilder: '/LaundryCalendar',
+  SmartWash: '/LoadPlanner',
+  CycleRecommender: '/LoadPlanner',
+  SupplyDashboard: '/Supplies',
+  SupplyAnalytics: '/Supplies',
+  SmartPredictions: '/Supplies',
+  LegacyHome: '/',
+  Settings: '/SettingsCare',
+};
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -113,11 +119,6 @@ const AuthenticatedApp = () => {
           <StainGuidance />
         </LayoutWrapper>
       } />
-      <Route path="/RoutineBuilder" element={
-        <LayoutWrapper currentPageName="RoutineBuilder">
-          <RoutineBuilder />
-        </LayoutWrapper>
-      } />
       <Route path="/BusinessInfo" element={
         <LayoutWrapper currentPageName="BusinessInfo">
           <BusinessInfo />
@@ -153,21 +154,6 @@ const AuthenticatedApp = () => {
           <ShoppingList />
         </LayoutWrapper>
       } />
-      <Route path="/SupplyAnalytics" element={
-        <LayoutWrapper currentPageName="SupplyAnalytics">
-          <PremiumGuard><SupplyAnalytics /></PremiumGuard>
-        </LayoutWrapper>
-      } />
-      <Route path="/SupplyDashboard" element={
-        <LayoutWrapper currentPageName="SupplyDashboard">
-          <PremiumGuard><SupplyDashboard /></PremiumGuard>
-        </LayoutWrapper>
-      } />
-      <Route path="/CycleRecommender" element={
-        <LayoutWrapper currentPageName="CycleRecommender">
-          <CycleRecommender />
-        </LayoutWrapper>
-      } />
       <Route path="/LaundryCalendar" element={
         <LayoutWrapper currentPageName="LaundryCalendar">
           <LaundryCalendar />
@@ -178,29 +164,9 @@ const AuthenticatedApp = () => {
           <Premium />
         </LayoutWrapper>
       } />
-      <Route path="/SmartWash" element={
-        <LayoutWrapper currentPageName="SmartWash">
-          <PremiumGuard><SmartWash /></PremiumGuard>
-        </LayoutWrapper>
-      } />
-      <Route path="/SmartPredictions" element={
-        <LayoutWrapper currentPageName="SmartPredictions">
-          <PremiumGuard><SmartPredictions /></PremiumGuard>
-        </LayoutWrapper>
-      } />
-      <Route path="/SmartPlanner" element={
-        <LayoutWrapper currentPageName="SmartPlanner">
-          <PremiumGuard><SmartPlanner /></PremiumGuard>
-        </LayoutWrapper>
-      } />
       <Route path="/StainScanner" element={
         <LayoutWrapper currentPageName="StainScanner">
           <StainScanner />
-        </LayoutWrapper>
-      } />
-      <Route path="/SmartScheduler" element={
-        <LayoutWrapper currentPageName="SmartScheduler">
-          <PremiumGuard><SmartScheduler /></PremiumGuard>
         </LayoutWrapper>
       } />
       <Route path="/FabricCareLibrary" element={
@@ -268,15 +234,12 @@ const AuthenticatedApp = () => {
           <Session />
         </LayoutWrapper>
       } />
+      {Object.entries(RETIRED).map(([from, to]) => (
+        <Route key={from} path={`/${from}`} element={<Navigate to={to} replace />} />
+      ))}
       <Route path="/SettingsCare" element={
         <LayoutWrapper currentPageName="SettingsCare">
           <SettingsCare />
-        </LayoutWrapper>
-      } />
-      {/* Previous (pre-V1) home screen, preserved and reachable from Settings & Care > Earlier features */}
-      <Route path="/LegacyHome" element={
-        <LayoutWrapper currentPageName="LegacyHome">
-          <HomeLegacy />
         </LayoutWrapper>
       } />
       {/* Used only to finish signing in to the native app from the phone's browser (see src/lib/nativeAuth.js) */}
@@ -294,6 +257,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
+          <RouteA11y />
           <AuthenticatedApp />
         </Router>
         <Toaster />
