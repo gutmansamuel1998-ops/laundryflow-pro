@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadName, loadStatus, sortByUrgency } from "./loads.js";
+import { loadName, loadStatus, loadTile, sortByUrgency } from "./loads.js";
 import { MINUTE, newLoadPayload } from "./laundrySession.js";
 import { createNotificationScheduler } from "./notificationScheduler.js";
 
@@ -47,4 +47,13 @@ test("phone reminders cover every active load and stay within the device limit",
   const many = Array.from({ length: 20 }, (_, i) => load(`l${i}`));
   await scheduler.sync({ loads: many, prefs: { ...prefs, reminderLevel: "persistent" }, nowMs: T0 });
   assert.ok(scheduled.length <= 60);
+});
+
+test("one load in the dryer and one in the washer each show their own time left", () => {
+  const a = load("a", { current_state: "drying", dry_timer_minutes: 45 });
+  const b = load("b", { wash_timer_minutes: 30 });
+  const now = T0 + 10 * MINUTE;
+  assert.deepEqual(loadTile(a, now), { place: "Dryer", value: "35:00", note: "left (estimate)" });
+  assert.deepEqual(loadTile(b, now), { place: "Washer", value: "20:00", note: "left (estimate)" });
+  assert.equal(loadTile(b, T0 + 31 * MINUTE).value, "Time's up");
 });

@@ -77,7 +77,6 @@ export default function Home() {
 
         <ActiveLoads
           loads={loads}
-          now={now}
           onOpen={(id) => navigate(createPageUrl("Session") + `?load=${id}`)}
           onStartAnother={() => navigate(createPageUrl("Session") + "?new=1")}
         />

@@ -6,6 +6,7 @@ import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession, useCompletedCount } from "@/hooks/useLaundrySession";
 import { useNow } from "@/hooks/useNow";
 import { loadName } from "@/lib/loads";
+import LoadBoard from "@/components/laundry/LoadBoard";
 import { usePrefs, setPrefs, animationsEnabled } from "@/lib/sessionPrefs";
 import {
   DEFAULTS,
@@ -231,9 +232,11 @@ export default function Session() {
             {info.title}
           </h1>
         </div>
+        {/* Two or more loads: all their timers side by side. Tapping one shows its step below. */}
+        {loads.length > 1 && <LoadBoard loads={loads} selectedId={isNew ? null : load?.id} onOpen={showLoad} />}
         {loads.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Your loads">
-            {loads.map((l) => (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={loads.length > 1 ? "Add a load" : "Your loads"}>
+            {loads.length === 1 && loads.map((l) => (
               <Chip key={l.id} pressed={!isNew && load?.id === l.id} onClick={() => showLoad(l.id)}>
                 {loadName(l, loads)}
               </Chip>

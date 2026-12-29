@@ -1,5 +1,5 @@
 // Pure helpers for running several loads at once. No React, network or clock access.
-import { formatSpokenDuration, getPhase, getTimer, isAirDry, phaseInfo } from "./laundrySession.js";
+import { formatClock, formatSpokenDuration, getPhase, getTimer, isAirDry, phaseInfo } from "./laundrySession.js";
 
 export const LOAD_TYPES = [
   { id: "mixed", label: "Mixed load", chip: "Mixed" },
@@ -46,4 +46,29 @@ export function loadStatus(load, now) {
   if (phase !== "wash_running" && phase !== "dry_running") return title;
   const left = formatSpokenDuration(getTimer(load, now).remainingMs);
   return isAirDry(load) ? `${title}, check in about ${left}` : `${title}, about ${left} left`;
+}
+
+// What one load's tile on the side-by-side board shows: which machine it is at, the big reading, and a
+// short line under it. A timer that has run out never claims the machine has finished.
+export function loadTile(load, now) {
+  const phase = getPhase(load, now);
+  const airDry = isAirDry(load);
+  switch (phase) {
+    case "wash_running":
+      return { place: "Washer", value: formatClock(getTimer(load, now).remainingMs), note: "left (estimate)" };
+    case "dry_running":
+      return { place: airDry ? "Air-drying" : "Dryer", value: formatClock(getTimer(load, now).remainingMs), note: airDry ? "until check-in" : "left (estimate)" };
+    case "wash_elapsed":
+      return { place: "Washer", value: "Time's up", note: "Move your clothes" };
+    case "dry_elapsed":
+      return airDry
+        ? { place: "Air-drying", value: "Check", note: "Are they dry?" }
+        : { place: "Dryer", value: "Time's up", note: "Put clothes away" };
+    case "dryer_setup":
+      return { place: "Out of the washer", value: "Waiting", note: "Start drying" };
+    case "put_away":
+      return { place: "Dry", value: "Ready", note: "Put clothes away" };
+    default:
+      return { place: "Not started", value: "–", note: "Start the washer" };
+  }
 }
