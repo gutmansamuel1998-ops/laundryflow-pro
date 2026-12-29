@@ -143,6 +143,100 @@
   border-width: 0;
 }
 
+/* Focus is never left under the fixed bottom navigation (WCAG 2.2 SC 2.4.11).
+   --bottom-nav-h is measured and set by Layout.jsx; 5rem is only the fallback.
+   P8.8: the round "Send feedback" button floats 0.75rem above the bar and is 3rem tall, so 3.75rem more is kept clear
+   (on a short screen at large text it otherwise covered part of a focused control), plus 1rem of breathing room. */
+html {
+  scroll-padding-bottom: calc(var(--bottom-nav-h, 5rem) + 4.75rem);
+  /* Same idea at the top: while the Session timer card is pinned, SessionTimer.jsx publishes its height here. */
+  scroll-padding-top: var(--sticky-top-h, 0px);
+}
+
+/* Feedback sheet (P8.9): never taller than the screen; when large text makes it taller, the sheet itself scrolls
+   (its header is sticky). 100vh first as the fallback, 100dvh where the browser knows the real visible height. */
+.feedback-sheet {
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Minutes stepper ("−  [ 35 ] min  +"): one row while there is room, otherwise the number gets its own row and the
+   two buttons sit side by side beneath it, so the controls can never overlap. The query is in rem (it tracks the
+   text-size setting) and measures the stepper's own width, not the screen's. Nothing is shrunk or hidden. */
+.minutes-stepper {
+  container-type: inline-size;
+}
+
+.minutes-stepper .minutes-stepper__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@container (max-width: 17.5rem) {
+  .minutes-stepper .minutes-stepper__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    row-gap: 0.75rem;
+    column-gap: 0.75rem;
+  }
+  .minutes-stepper .minutes-stepper__value {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .minutes-stepper .minutes-stepper__dec {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: end;
+  }
+  .minutes-stepper .minutes-stepper__inc {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* Session step tracker: five columns while there is room, a vertical list when there is not (large text or a
+   narrow screen). The query is in rem on purpose: rem tracks the app's text-size setting, so the switch happens
+   at the same point at every text size. Nothing is hidden, clipped or shrunk. */
+.step-tracker {
+  container-type: inline-size;
+}
+
+@container (max-width: 14rem) {
+  .step-tracker .step-tracker__list {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+  .step-tracker .step-tracker__item {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    text-align: left;
+  }
+  .step-tracker .step-tracker__label {
+    margin-top: 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+/* At very large text a single long word (a heading such as "laundry?") can be wider than a small screen.
+   Let it break rather than push the page sideways (WCAG 1.4.4 / 1.4.10). Has no effect while words fit. */
+body {
+  overflow-wrap: break-word;
+}
+
 /* WCAG focus-visible — applies to all interactive elements */
 :focus-visible {
   outline: 3px solid hsl(var(--primary));
@@ -264,3 +358,34 @@ textarea,
     --ring: 0 0% 83.1%;
   }
 }
+
+/* ─── P8.11 ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A fieldset's default minimum width is its widest unbreakable content, which pushed the Sock Match "Game sound" panel
+   2px past the screen edge at 320 px wide and 200% text (a sideways scrollbar). Letting it shrink to its container
+   fixes that without changing anything else. */
+fieldset {
+  min-width: 0;
+}
+
+/* The page heading that receives focus after navigation (see RouteA11y) is not interactive, so it needs no ring. */
+main h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Tight screens. Layout.jsx sets data-tight on <html> when the screen is fewer than 14 text-widths wide (320 px at
+   150% or 200% text, 360 px and 390 px at 200%). Sideways padding is written in rem, so at 200% a "px-6" button
+   spent 96 px of a 320 px screen on padding alone and its label wrapped to a few letters per line (buttons 552 to 720 px
+   tall). Here only the SIDEWAYS padding of containers, cards and buttons is capped at a few pixels. Text size, line height,
+   vertical padding, minimum heights and touch-target sizes are untouched, and nothing is hidden. */
+html[data-tight] main .px-4 { padding-inline: min(1rem, 12px); }
+html[data-tight] main .px-5 { padding-inline: min(1.25rem, 14px); }
+html[data-tight] main .px-6 { padding-inline: min(1.5rem, 14px); }
+html[data-tight] main .p-3 { padding-inline: min(0.75rem, 10px); }
+html[data-tight] main .p-4 { padding-inline: min(1rem, 12px); }
+html[data-tight] main .p-5 { padding-inline: min(1.25rem, 14px); }
+html[data-tight] main .p-6 { padding-inline: min(1.5rem, 14px); }
+/* The pinned Session timer bleeds out of the page's side padding with -mx-5; it must bleed by exactly the capped amount. */
+html[data-tight] main .-mx-5 { margin-inline: calc(-1 * min(1.25rem, 14px)); }
+/* A toast keeps 52 px on the right for its 44 px Close button. */
+html[data-tight] [role="status"][aria-label="Notifications"] > .group { padding: 14px 52px 14px 14px; }
