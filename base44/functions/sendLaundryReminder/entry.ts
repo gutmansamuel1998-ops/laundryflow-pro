@@ -1,18 +1,53 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
-// One email on the morning of each Laundry Calendar day that has its reminder (the bell) on.
-// The workflow runs this hourly. "Morning" and "today" are worked out in each person's own time zone
-// (User.timezone, saved by the app), and LaundrySchedule.last_reminded_on stops a second email that day.
-const SEND_FROM_HOUR = 8;
-const SEND_BEFORE_HOUR = 12;
+// Emails for Laundry Calendar days with the reminder (the bell) on, at the time each day's "Remind me" asks for.
+// The workflow runs this hourly. All times are worked out in each person's own time zone (User.timezone, saved
+// by the app), and LaundrySchedule.last_reminded_on (the laundry day last emailed about) stops a second email.
+// Each window is [from, to) in minutes counted from midnight at the start of the laundry day.
+function sendWindow(entry) {
+  // 8 PM the evening before.
+  if (entry.reminder_lead === 'night_before') return [-4 * 60, -60];
+  // An hour before the day's time. The job runs hourly, so it arrives 30 to 90 minutes before.
+  if (entry.reminder_lead === 'hour_before') {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(entry.reminder_time || '');
+    const time = match && Number(match[1]) < 24 && Number(match[2]) < 60 ? Number(match[1]) * 60 + Number(match[2]) : 9 * 60;
+    return [time - 90, time - 30];
+  }
+  // The morning of the day.
+  return [8 * 60, 12 * 60];
+}
+
+const SUBJECTS = {
+  night_before: 'Laundry day tomorrow 🧺',
+  hour_before: 'Laundry in about an hour 🧺',
+  none: 'Laundry day today 🧺',
+};
+const OPENINGS = {
+  night_before: 'Tomorrow is a laundry day on your Laundry Calendar',
+  hour_before: 'Your laundry time is coming up in about an hour',
+  none: 'Today is a laundry day on your Laundry Calendar',
+};
+const leadOf = (entry) => (entry.reminder_lead in SUBJECTS ? entry.reminder_lead : 'none');
+
+const addDay = (date) => new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+
+// The laundry day (today or tomorrow) this entry is due an email for right now, or null.
+function dueDate(entry, local) {
+  const [from, to] = sendWindow(entry);
+  for (const [dayOffset, date] of [local.date, addDay(local.date)].entries()) {
+    const minutes = local.minutes - dayOffset * 1440;
+    if (minutes >= from && minutes < to && fallsOn(entry, date)) return date;
+  }
+  return null;
+}
 
 function localNow(now, timeZone) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
-      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(now).map((p) => [p.type, p.value])
   );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
 // Same repeat rules as the calendar screen (src/lib/calendarSchedule.js); a test keeps the two equal.
@@ -33,13 +68,13 @@ export function fallsOn(entry, date) {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) % step === 0;
 }
 
-function emailBody(user, entries) {
+function emailBody(user, lead, entries) {
   const name = user.full_name ? ' ' + user.full_name.split(' ')[0] : '';
   const labels = entries.map((e) => e.label).filter(Boolean).join(', ');
   const url = (Deno.env.get('BASE44_APP_URL') || '').replace(/\/$/, '');
   return `Hi${name}!
 
-Today is a laundry day on your Laundry Calendar${labels ? ` (${labels})` : ''}.
+${OPENINGS[lead]}${labels ? ` (${labels})` : ''}.
 ${url ? `\nStart when you're ready: ${url}\n` : ''}
 ---
 To stop these emails, open Settings & Care${url ? ` (${url}/SettingsCare)` : ''} and turn off "Laundry day emails".`;
@@ -71,23 +106,35 @@ export default async function (req) {
       if (!entries || user.enable_laundry_reminders === false || !user.timezone) continue;
       try {
         const local = localNow(now, user.timezone);
-        if (local.hour < SEND_FROM_HOUR || local.hour >= SEND_BEFORE_HOUR) continue;
-        const today = entries.filter((e) => fallsOn(e, local.date));
-        if (!today.length || today.some((e) => e.last_reminded_on === local.date)) continue;
-        // Already doing laundry: no need to remind.
+        // Entries due now, grouped into one email per laundry day and kind of reminder.
+        const due = new Map();
+        for (const entry of entries) {
+          const date = dueDate(entry, local);
+          if (!date) continue;
+          const key = `${date}|${leadOf(entry)}`;
+          if (!due.has(key)) due.set(key, []);
+          due.get(key).push(entry);
+        }
+        if (!due.size) continue;
         const active = await entities.Load.filter({ created_by_id: user.id, status: 'active' });
-        if (active.length) continue;
 
-        // Mark first, so a failure to mark can never turn into an email every hour.
-        const mark = (value) =>
-          Promise.all(today.map((e) => entities.LaundrySchedule.update(e.id, { last_reminded_on: value })));
-        await mark(local.date);
-        try {
-          await integrations.Core.SendEmail({ to: user.email, subject: 'Laundry day today 🧺', body: emailBody(user, today) });
-          sent += 1;
-        } catch (error) {
-          await mark('');
-          throw error;
+        for (const [key, group] of due) {
+          const [date, lead] = key.split('|');
+          if (group.some((e) => e.last_reminded_on === date)) continue;
+          // Already doing laundry: no need to remind about today. Tomorrow's heads-up still goes.
+          if (active.length && lead !== 'night_before') continue;
+
+          // Mark first, so a failure to mark can never turn into an email every hour.
+          const mark = (value) =>
+            Promise.all(group.map((e) => entities.LaundrySchedule.update(e.id, { last_reminded_on: value })));
+          await mark(date);
+          try {
+            await integrations.Core.SendEmail({ to: user.email, subject: SUBJECTS[lead], body: emailBody(user, lead, group) });
+            sent += 1;
+          } catch (error) {
+            await mark('');
+            throw error;
+          }
         }
       } catch (error) {
         // One person's bad data or failed email must not stop everyone else's.

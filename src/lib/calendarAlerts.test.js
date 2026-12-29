@@ -71,3 +71,13 @@ test("turning notifications off or signing out removes calendar alerts", async (
   await scheduler.cancelAll();
   assert.equal(pending.size, 0);
 });
+
+test("each day's Remind me choice sets when the phone alert arrives", () => {
+  const now = new Date("2026-03-01T07:00:00").getTime();
+  const at = (extra) =>
+    planCalendarAlerts({ schedules: [{ id: "s", date: "2026-03-05", ...extra }], now }).map((a) => new Date(a.at).getTime());
+  assert.deepEqual(at({ reminder_lead: "night_before" }), [new Date("2026-03-04T20:00:00").getTime()]);
+  assert.deepEqual(at({ reminder_lead: "hour_before", reminder_time: "17:30" }), [new Date("2026-03-05T16:30:00").getTime()]);
+  assert.deepEqual(at({}), [new Date("2026-03-05T09:00:00").getTime()]);
+  assert.deepEqual(at({ reminder_lead: "night_before", reminder_enabled: false }), []);
+});

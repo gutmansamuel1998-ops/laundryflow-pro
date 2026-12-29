@@ -30,7 +30,7 @@ export default function CalendarEmailToggle() {
       <ToggleRow
         id="calendar-emails"
         label="Laundry day emails"
-        hint="One email in the morning of each Laundry Calendar day that has its bell on."
+        hint="An email for each Laundry Calendar day that has its bell on: that morning, the night before or about an hour before, as chosen on the day."
         checked={on === true}
         disabled={on === null}
         onChange={change}
