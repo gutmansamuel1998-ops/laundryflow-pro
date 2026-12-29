@@ -273,7 +273,7 @@ export default function Supplies() {
             <Button
               variant="outline"
               onClick={() => isPremium ? setShowScanner(true) : navigate(createPageUrl("Premium"))}
-              aria-label={isPremium ? "Scan product barcode" : "Upgrade to Premium to use barcode scanner"}
+              aria-label={isPremium ? "Scan product barcode" : "Scan: upgrade to Premium to use the barcode scanner"}
               className="rounded-xl"
               size="sm"
             >
@@ -282,7 +282,7 @@ export default function Supplies() {
             </Button>
             <Button
               onClick={() => setShowAddForm(!showAddForm)}
-              aria-label={showAddForm ? "Hide add supply form" : "Add a new supply"}
+              aria-label={showAddForm ? "Add: hide the new supply form" : "Add a new supply"}
               className="rounded-xl"
               size="sm"
             >
