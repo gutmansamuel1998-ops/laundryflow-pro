@@ -10,7 +10,6 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const home = read("../pages/Home.jsx");
 const queuePage = read("../pages/IroningQueue.jsx");
 const dashboard = read("../pages/IroningDashboard.jsx");
-const legacySection = read("../components/home/IroningQueueSection.jsx");
 const card = read("../components/home/IroningQueueCard.jsx");
 const hook = read("../hooks/useIroningQueue.js");
 const rule = read("./ironingQueue.js");
@@ -21,7 +20,6 @@ test("the queue rule lives in exactly one module", () => {
   for (const [name, source] of [
     ["IroningQueue page", queuePage],
     ["Ironing dashboard", dashboard],
-    ["earlier Home section", legacySection],
     ["Home card", card],
   ]) {
     assert.doesNotMatch(source, /needs_ironing_now\s*\|\|/, `${name} still ORs the two flags`);
@@ -34,8 +32,6 @@ test("every surface goes through the shared helpers", () => {
   assert.match(queuePage, /useIroningQueue\(\)/);
   assert.match(queuePage, /ironingDonePatch/);
   assert.match(dashboard, /useIroningQueue\(\)/);
-  assert.match(legacySection, /useIroningQueue\(\)/);
-  assert.match(legacySection, /ironingDonePatch/);
   assert.match(card, /useIroningQueue\(\)/);
   assert.match(hook, /queueItems\(all\)/);
 
@@ -43,7 +39,6 @@ test("every surface goes through the shared helpers", () => {
   for (const [name, source] of [
     ["IroningQueue page", queuePage],
     ["Ironing dashboard", dashboard],
-    ["earlier Home section", legacySection],
     ["Home card", card],
   ]) {
     assert.doesNotMatch(source, /entities\.ClothingItem\.list/, `${name} runs its own garment query`);
@@ -57,11 +52,9 @@ test("the queue is read per account, so switching accounts cannot show a stale c
 });
 
 test("completing ironing only clears the task and records the date", () => {
-  // The old Home section cleared requires_ironing, which erased a garment's care information.
-  assert.doesNotMatch(legacySection, /requires_ironing:\s*false/);
+  // Clearing requires_ironing would erase a garment's care information.
   // No completion path writes the care flag at all (comments may still name it).
   assert.doesNotMatch(queuePage, /requires_ironing:\s/);
-  assert.doesNotMatch(legacySection, /requires_ironing:\s/);
   assert.equal((queuePage.match(/ironingDonePatch\(\)/g) || []).length, 1);
 });
 
@@ -100,5 +93,4 @@ test("a failed read is reported instead of an empty queue", () => {
 test("the shared query is re-checked so a finished item cannot linger", () => {
   assert.match(hook, /staleTime: 0/);
   assert.match(queuePage, /invalidateQueries\(\{ queryKey: IRONING_QUEUE_KEY \}\)/);
-  assert.match(legacySection, /invalidateQueries\(\{ queryKey: IRONING_QUEUE_KEY \}\)/);
 });
