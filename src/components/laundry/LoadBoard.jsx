@@ -1,7 +1,7 @@
 import React from "react";
 import { useNow } from "@/hooks/useNow";
 import { getTimer, isTimedPhase, getPhase } from "@/lib/laundrySession";
-import { loadName, loadStatus, loadTile } from "@/lib/loads";
+import { loadName, loadTile } from "@/lib/loads";
 import { loadLabel } from "@/lib/concurrentLoads";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,6 @@ export default function LoadBoard({ loads, selectedId = null, onOpen }) {
               type="button"
               onClick={() => onOpen(load.id)}
               aria-current={selected ? "true" : undefined}
-              aria-label={`${several ? `${name}, ${type}` : name}: ${loadStatus(load, now)}`}
               className={cn(
                 "flex w-full flex-col items-center gap-1 rounded-3xl border-2 bg-card p-3 text-center",
                 selected ? "border-primary ring-4 ring-primary/30" : "border-border"
