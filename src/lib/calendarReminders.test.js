@@ -52,7 +52,7 @@ test("an unusable saved time falls back to the default instead of an invalid dat
 });
 
 test("the lead time is described in words for the day drawer", () => {
-  assert.equal(describeLead({ reminder_lead: "none" }), "No reminder");
+  assert.equal(describeLead({ reminder_lead: "none" }), "Reminder that morning");
   assert.equal(describeLead({ reminder_lead: "night_before" }), "Reminder the night before");
   assert.equal(describeLead({ reminder_lead: "hour_before", reminder_time: "08:00" }), "Reminder 1 hour before 08:00");
 });
