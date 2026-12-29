@@ -22,7 +22,10 @@ import {
 } from "@/lib/laundrySession";
 import { DEFAULT_FABRIC, FABRIC_OPTIONS, fabricDryHint, fabricDryMinutes } from "@/lib/airDryTimes";
 import { describeLoadPlan, nextLoadPlan } from "@/lib/loadPlan";
+import { canStartIn, loadLabel } from "@/lib/concurrentLoads";
 import SessionTimer from "@/components/session/SessionTimer";
+import ConcurrentLoads from "@/components/session/ConcurrentLoads";
+import StartSecondLoad from "@/components/session/StartSecondLoad";
 import BubblesCard from "@/components/session/BubblesCard";
 import SockMatch from "@/components/session/SockMatch";
 import StartPanel from "@/components/session/StartPanel";
@@ -74,7 +77,10 @@ function StepList({ phase }) {
 // `finished` is the load that was just completed, so a plan of several loads can say where the
 // person is ("Load 1 of 2 done") and offer the next one. A session with no plan shows the same
 // screen it always did.
-function Celebration({ count, finished, onStartNext, onAgain }) {
+//
+// `otherLabel` is set when a SECOND load is still running: finishing one load never hides the other,
+// and this screen always offers the way straight back to it.
+function Celebration({ count, finished, otherLabel, onContinue, canStartAnother = true, onStartNext, onAgain }) {
   const prefs = usePrefs();
   useEffect(() => {
     if (!animationsEnabled(prefs)) return;
@@ -114,11 +120,16 @@ function Celebration({ count, finished, onStartNext, onAgain }) {
           </p>
         )}
       </Panel>
+      {otherLabel && (
+        <BigButton variant="secondary" onClick={onContinue}>
+          Back to {otherLabel}
+        </BigButton>
+      )}
       {nextPlan ? (
         <BigButton onClick={() => onStartNext(nextPlan)}>Start load {nextPlan.load_index}</BigButton>
-      ) : (
+      ) : canStartAnother ? (
         <BigButton onClick={onAgain}>Start another load</BigButton>
-      )}
+      ) : null}
       <Link
         to={createPageUrl("Home")}
         className="block min-h-[48px] py-3 text-center text-base font-medium underline underline-offset-4"
@@ -130,13 +141,20 @@ function Celebration({ count, finished, onStartNext, onAgain }) {
 }
 
 export default function Session() {
-  const { load, isLoading, pending, error, clearError, actions, readOnly, showingSaved } = useLaundrySession();
+  const { loads, load, selectLoad, isLoading, pending, error, clearError, actions, readOnly, showingSaved } =
+    useLaundrySession();
   const queryClient = useQueryClient();
   const prefs = usePrefs();
   const count = useCompletedCount();
-  const timedStage = !!load && (load.current_state === "washing" || load.current_state === "drying");
-  const endMs = timedStage ? getTimer(load, 0)?.endMs : undefined;
-  const now = useNow(timedStage, 1000, endMs); // also wakes exactly when the timer ends, so the game pauses at once
+
+  // Two loads can be running at once (one washing, one drying), so the clock follows ALL of them: the
+  // screen ticks while any timer runs and wakes at the earliest end, not just the focused load's.
+  const timedEnds = loads
+    .filter((l) => l.current_state === "washing" || l.current_state === "drying")
+    .map((l) => getTimer(l, 0)?.endMs)
+    .filter((ms) => Number.isFinite(ms));
+  const anyTimed = timedEnds.length > 0;
+  const now = useNow(anyTimed, 1000, anyTimed ? Math.min(...timedEnds) : undefined);
 
   const phase = getPhase(load, now);
   const timer = getTimer(load, now);
@@ -162,6 +180,9 @@ export default function Session() {
   const line = bubblesLine(phase, timer, { airDry: phase === "dryer_setup" ? airDry : airDrying });
   // "Load 2 of 3" while a plan has more than one load; empty for a single load or no plan at all.
   const planLabel = describeLoadPlan(load);
+  // "Load A" / "Load B" only when more than one load is actually active: with one load the screens
+  // keep exactly the wording they always had.
+  const focusedLabel = loads.length > 1 && load ? loadLabel(loads, load) : "";
 
   // Move keyboard / screen-reader focus to the new step heading, but only after the user's own tap
   // (never when a timer merely runs out, which could interrupt what they are doing).
@@ -205,7 +226,12 @@ export default function Session() {
     );
   }
 
-  if (justCompleted && !load) {
+  // The load that just finished is no longer active, so it can no longer be the one on screen. Any
+  // load still running becomes the other one, and is offered right here.
+  const stillRunning = loads.filter((l) => !finishedLoad || l.id !== finishedLoad.id);
+  const otherLabel = stillRunning.length ? loadLabel(loads, stillRunning[0]) : "";
+
+  if (justCompleted) {
     return (
       <div className="mx-auto max-w-lg px-5 pb-32 pt-10">
         <h1 ref={headingRef} tabIndex={-1} className="mb-5 text-3xl font-semibold outline-none">
@@ -214,9 +240,20 @@ export default function Session() {
         <Celebration
           count={count}
           finished={finishedLoad}
+          otherLabel={otherLabel}
+          canStartAnother={stillRunning.length === 0 || canStartIn(loads, "washer").ok}
+          onContinue={() =>
+            act(async () => {
+              setFinishedLoad(null);
+              setJustCompleted(false);
+            })
+          }
           onStartNext={(plan) =>
             act(async () => {
-              await actions.startWash(prefs.defaultWashMinutes, plan);
+              // Another load is still running: the next one is a separate record in the washer,
+              // never a change to the load that is already going.
+              if (stillRunning.length) await actions.startAnotherLoad(prefs.defaultWashMinutes, plan);
+              else await actions.startWash(prefs.defaultWashMinutes, plan);
               setFinishedLoad(null);
               setJustCompleted(false);
             })
@@ -250,6 +287,7 @@ export default function Session() {
         <div>
           <p className="text-sm text-muted-foreground">
             {phase === "none" || phase === "ready" ? "Laundry session" : `Step ${Math.min(info.step + 1, 5)} of 5`}
+            {focusedLabel && ` · ${focusedLabel}`}
           </p>
           <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold outline-none">
             {info.title}
@@ -259,6 +297,10 @@ export default function Session() {
         </div>
         <StepList phase={phase} />
       </header>
+
+      {/* Both loads at once, each with its own time left. Nothing here changes the laundry: it only
+          chooses which load the steps below belong to. */}
+      <ConcurrentLoads loads={loads} focusedId={load?.id} now={now} onSelect={selectLoad} />
 
       {/* Native app only: with no connection the screen is view-only. Nothing is changed or queued. */}
       {readOnly && (
@@ -419,6 +461,13 @@ export default function Session() {
           </>
         )}
       </section>
+
+      {/* A second load is only ever offered, never assumed. It appears once this load has left the
+          washer, and only while the washer really is free. */}
+      {load &&
+        !readOnly &&
+        ["dryer_setup", "dry_running", "dry_elapsed", "put_away"].includes(phase) &&
+        canStartIn(loads, "washer").ok && <StartSecondLoad />}
 
       {/* Care guidance for this stage: offered, never imposed. Collapsed by default; keyed by view so a
           new stage starts collapsed. Reads no timer state, so opening it cannot affect the countdown. */}

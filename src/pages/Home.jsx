@@ -7,10 +7,12 @@ import PullToRefresh from "@/components/PullToRefresh";
 import { useLaundrySession } from "@/hooks/useLaundrySession";
 import { useHomeContext } from "@/hooks/useHomeContext";
 import { useNow } from "@/hooks/useNow";
-import { getPhase, getTimer, isTimedPhase } from "@/lib/laundrySession";
+import { getPhase, getTimer, isAirDry } from "@/lib/laundrySession";
+import { mostUrgentLoad } from "@/lib/concurrentLoads";
 import { getAttention } from "@/lib/homeAttention";
 import { morningStillDryingLine } from "@/lib/airDryTimes";
 import AttentionCard from "@/components/home/AttentionCard";
+import RunningLoadsCard from "@/components/home/RunningLoadsCard";
 import CalendarCard from "@/components/home/CalendarCard";
 import IroningQueueCard from "@/components/home/IroningQueueCard";
 import { IRONING_QUEUE_KEY } from "@/hooks/useIroningQueue";
@@ -24,15 +26,23 @@ import { useMarkPickupCollected } from "@/hooks/usePickupCollected";
 export default function Home() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { load, isLoading, fetchFailed } = useLaundrySession();
+  const { loads, isLoading, fetchFailed } = useLaundrySession();
   const context = useHomeContext();
   const { summary: calendarSummary, pickup, week: weekSummary } = useCalendarSummary();
   const markPickupCollected = useMarkPickupCollected();
 
-  const timedStage = !!load && isTimedPhase(getPhase(load, 0));
-  const endMs = timedStage ? getTimer(load, 0)?.endMs : undefined;
+  // Two loads can be running at once, so the clock follows all of them. The attention card still
+  // speaks about ONE load — the one that most deserves a mention — while the line below it answers
+  // "how are both of them doing?".
+  const timedEnds = loads
+    .filter((l) => l.current_state === "washing" || l.current_state === "drying")
+    .map((l) => getTimer(l, 0)?.endMs)
+    .filter((ms) => Number.isFinite(ms));
+  const anyTimed = timedEnds.length > 0;
   // A coarse tick: the remaining estimate stays useful without becoming a live countdown.
-  const now = useNow(timedStage, 30000, endMs);
+  const now = useNow(anyTimed, 30000, anyTimed ? Math.min(...timedEnds) : undefined);
+
+  const load = mostUrgentLoad(loads, now);
 
   const attention = getAttention({
     sessionLoading: isLoading,
@@ -49,8 +59,10 @@ export default function Home() {
   });
 
   // Clothes that went on the rack before today and are still out. Only in the morning, and only
-  // the calm reminder that overnight drying is normal — never a count of hours or a nudge.
-  const morningNote = morningStillDryingLine(load, now);
+  // the calm reminder that overnight drying is normal — never a count of hours or a nudge. With two
+  // loads running, it is whichever one is air-drying.
+  const airDryLoad = loads.find((l) => isAirDry(l)) || null;
+  const morningNote = morningStillDryingLine(airDryLoad, now);
 
   // The card's one button does whatever its state calls for: finish the laundry, clear the pickup,
   // or open the calendar to look at the day it is reminding about.
@@ -91,6 +103,9 @@ export default function Home() {
             Needs Your Attention
           </h2>
           <AttentionCard attention={attention} onAction={handleAttentionAction} />
+
+          {/* Two loads running at once: both, with their own time left. Shown only then. */}
+          <RunningLoadsCard loads={loads} now={now} />
 
           {/* Plain text rather than a live region: nothing has changed, the clothes are simply
               still out, and that is worth saying once without interrupting. */}

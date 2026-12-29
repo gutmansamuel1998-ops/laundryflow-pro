@@ -87,6 +87,10 @@
       "minimum": 1,
       "type": "number"
     },
+    "load_label": {
+      "description": "Short name for this load while more than one is running at once (A, B, C\u2026). Assigned once when the load is created and never renumbered, so 'Load A' keeps meaning the same laundry even after another load finishes.",
+      "type": "string"
+    },
     "load_type": {
       "description": "Type of laundry load",
       "enum": [

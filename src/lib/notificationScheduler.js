@@ -79,13 +79,23 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
   // `settings` (notification types, repeats, quiet hours) and `snoozed` are passed through to the planner.
   // A snooze cancels what is already scheduled and schedules nothing new; when it ends the next sync
   // rebuilds the ordinary plan, so nothing is lost.
-  async function reconcile({ load, prefs, nowMs, owner, settings, snoozed = false }) {
+  // `loads` (an array) schedules every running load at once — one in the washer, one in the dryer —
+  // because a second load must never lose its reminders. `load` (a single record, or null) is still
+  // accepted, so every existing caller and test behaves exactly as before.
+  async function reconcile({ load, loads, prefs, nowMs, owner, settings, snoozed = false }) {
     if (!adapter || !adapter.isNative()) return { skipped: "not_native", scheduled: 0, cancelled: 0 };
 
     const permission = await adapter.getPermission();
     const wanted =
       !snoozed && !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
-    const plan = wanted ? planNotifications({ load, level: prefs.reminderLevel, now: nowMs, settings, snoozed }) : [];
+    const sessionList = Array.isArray(loads) ? loads.filter(Boolean) : load ? [load] : [];
+    // Reminder ids already include the load's own id (see notificationPlan.reminderKey), so two loads
+    // can never overwrite each other's reminders. The map keeps that true even if that ever changes.
+    const plan = wanted
+      ? sessionList.flatMap((one) =>
+          planNotifications({ load: one, level: prefs.reminderLevel, now: nowMs, settings, snoozed })
+        )
+      : [];
     const desired = new Map(plan.map((p) => [p.id, p]));
 
     let tracked = readTracked();
@@ -104,7 +114,7 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
     for (const id of known) {
       if (ownerChanged || !desired.has(id)) toCancel.add(id);
     }
-    for (const item of plan) {
+    for (const item of desired.values()) {
       const same = tracked[item.id] === signature(item) && (pending === null || pendingSet.has(item.id));
       if (!same) {
         toSchedule.push(item);

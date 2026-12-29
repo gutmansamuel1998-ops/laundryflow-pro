@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import * as S from "@/lib/laundrySession";
+import * as C from "@/lib/concurrentLoads";
 import { rearmAfterExtension } from "@/lib/reminderStore";
 import { isNativePlatform } from "@/lib/nativeNotifications";
 import { readSessionCache, writeSessionCache } from "@/lib/sessionCache";
@@ -10,22 +11,30 @@ import { useOwnerKey } from "@/hooks/useOwnerKey";
 const SESSION_KEY = ["v1-session"];
 const COUNT_KEY = ["v1-completed-count"];
 
-async function fetchCurrentLoad() {
-  const loads = await base44.entities.Load.filter({ status: "active" }, "-created_date", 10);
-  return S.pickCurrentLoad(loads);
+async function fetchActiveLoads() {
+  // More than one load can be active at once (one washing, one drying), so the whole set is kept.
+  const loads = await base44.entities.Load.filter({ status: "active" }, "-created_date", 20);
+  return C.activeLoads(loads);
 }
 
-// The single source of truth for the current laundry session. It is a normal `Load` record,
-// so existing data, history and server-side alerts keep working. Every transition below is
+// The single source of truth for the current laundry session. Every active load is a normal `Load`
+// record, so existing data, history and server-side alerts keep working.
+//
+// One load at a time is still the default and the common case: with a single active load this behaves
+// exactly as it always has. When a second load is started while the first is still running, `loads`
+// holds both and `load` is the one the screen is working on (`selectLoad`). Every transition below is
 // triggered by an explicit user action; nothing here advances a stage because a timer ended.
 export function useLaundrySession() {
   const qc = useQueryClient();
   const native = isNativePlatform();
   const owner = useOwnerKey();
+  // Which load the screens are working on. Empty means "the oldest active load", so the choice only
+  // exists once a person has actually made one, and it can never point at a load that has finished.
+  const [selectedId, setSelectedId] = useState(null);
 
   const query = useQuery({
     queryKey: SESSION_KEY,
-    queryFn: fetchCurrentLoad,
+    queryFn: fetchActiveLoads,
     staleTime: 10000,
     refetchInterval: 60000,
     refetchOnWindowFocus: true,
@@ -41,38 +50,51 @@ export function useLaundrySession() {
     [offline, query.data, owner]
   );
 
-  const serverLoad = query.data && query.data.status === "active" ? query.data : null;
-  const load = serverLoad || cached;
+  const serverLoads = useMemo(() => (Array.isArray(query.data) ? C.activeLoads(query.data) : []), [query.data]);
+  const loads = serverLoads.length || !cached ? serverLoads : [cached];
+  // The load the screens work on: the one chosen, or the oldest active load.
+  const load = C.focusedLoad(loads, selectedId);
   // While offline the laundry is view-only: no change can be queued and replayed later.
   const readOnly = offline;
-  const showingSaved = !!cached && !serverLoad;
+  const showingSaved = !!cached && serverLoads.length === 0;
 
   // Keep the saved copy equal to the last confirmed server answer (never an unconfirmed change).
   const settled = query.isSuccess && !query.isFetching;
   useEffect(() => {
     if (!native || !owner || !settled) return;
-    writeSessionCache({ load: serverLoad, owner });
-  }, [native, owner, settled, query.dataUpdatedAt]);
+    writeSessionCache({ load, owner });
+  }, [native, owner, settled, query.dataUpdatedAt, load?.id]);
 
   const update = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Load.update(id, data),
     onMutate: async ({ id, data }) => {
       await qc.cancelQueries({ queryKey: SESSION_KEY });
       const previous = qc.getQueryData(SESSION_KEY);
-      qc.setQueryData(SESSION_KEY, (old) => (old && old.id === id ? { ...old, ...data } : old));
+      qc.setQueryData(SESSION_KEY, (old) =>
+        Array.isArray(old) ? old.map((l) => (l && l.id === id ? { ...l, ...data } : l)) : old
+      );
       return { previous };
     },
-    onError: (_err, _vars, ctx) => qc.setQueryData(SESSION_KEY, ctx?.previous ?? null),
+    onError: (_err, _vars, ctx) => qc.setQueryData(SESSION_KEY, ctx?.previous ?? []),
     onSettled: () => qc.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 
   const create = useMutation({
     mutationFn: (data) => base44.entities.Load.create(data),
-    onSuccess: (created) => qc.setQueryData(SESSION_KEY, created),
+    onSuccess: (created) => {
+      if (!created) return;
+      qc.setQueryData(SESSION_KEY, (old) => C.activeLoads([...(Array.isArray(old) ? old : []), created]));
+      // A newly started load becomes the one on screen: it is the one the person just acted on.
+      setSelectedId(created.id);
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 
   const apply = (data) => update.mutateAsync({ id: load.id, data });
+
+  // Choosing which load to work on changes nothing about the laundry, so it stays available offline
+  // too: it is a view choice, not a write.
+  const selectLoad = (id) => setSelectedId(id);
 
   const liveActions = {
     // Start the washer timer. Reuses a never-started legacy load, otherwise creates a new one.
@@ -82,6 +104,14 @@ export function useLaundrySession() {
       const now = Date.now();
       if (load) return apply(S.startWashUpdate(load, minutes, now, plan));
       return create.mutateAsync(S.newLoadPayload(minutes, now, plan));
+    },
+    // Start a SECOND load in the free machine while another one is still running. Always a new
+    // record, and it carries the next free letter so the two loads can be told apart.
+    startAnotherLoad: async (minutes, plan) => {
+      if (!C.canStartIn(loads, "washer").ok) throw new Error("washer_busy");
+      const now = Date.now();
+      const label = C.nextLoadLabel(loads);
+      return create.mutateAsync(S.newLoadPayload(minutes, now, plan, label));
     },
     confirmTransfer: async () => load && apply(S.confirmTransferUpdate(load, Date.now())),
     // The clothes came out of the washer still soaking: a short rinse and spin, then the ordinary
@@ -116,10 +146,13 @@ export function useLaundrySession() {
     : liveActions;
 
   return {
+    // Every active load, oldest first, and the one the screen is working on.
+    loads,
     load,
+    selectLoad,
+    isLoading: query.isLoading,
     readOnly,
     showingSaved,
-    isLoading: query.isLoading,
     // True when the session could not be read (offline, or the request failed): screens must show
     // an unavailable status rather than an all-clear.
     fetchFailed: query.isError,

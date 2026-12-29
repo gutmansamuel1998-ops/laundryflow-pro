@@ -411,10 +411,15 @@ function withHistory(load, state, iso) {
 // `plan` is optional and usually absent: { planned_loads, load_index }. When the person has said how
 // many loads they plan, those two fields are written; when they have not, the record is exactly what
 // it would have been before the question existed (see src/lib/loadPlan.js).
-export function newLoadPayload(washMinutes, nowMs, plan) {
+//
+// `label` ("A", "B"…) is written only when a second load is started while another one is still
+// running, so the two can be told apart (see src/lib/concurrentLoads.js). A single load is never
+// given a letter, so nothing about the ordinary session changes.
+export function newLoadPayload(washMinutes, nowMs, plan, label) {
   const iso = isoAt(nowMs);
   return {
     ...planFields(plan),
+    ...(label ? { load_label: label } : {}),
     load_type: "mixed",
     current_state: "washing",
     status: "active",
