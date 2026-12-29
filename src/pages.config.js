@@ -56,7 +56,6 @@ const Guides = lazy(() => import('./pages/Guides'));
 const Home = lazy(() => import('./pages/Home'));
 const LaundryMode = lazy(() => import('./pages/LaundryMode'));
 const Loads = lazy(() => import('./pages/Loads'));
-const Settings = lazy(() => import('./pages/Settings'));
 
 
 export const PAGES = {
@@ -64,7 +63,6 @@ export const PAGES = {
     "Home": Home,
     "LaundryMode": LaundryMode,
     "Loads": Loads,
-    "Settings": Settings,
 }
 
 export const pagesConfig = {

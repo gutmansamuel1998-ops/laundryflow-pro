@@ -36,12 +36,12 @@ export default function Home() {
     load,
     phase: getPhase(load, now),
     timer: getTimer(load, now),
-    contextLoading: context.daysLoading || context.completedLoading || !!calendar.loading,
-    contextFailed: context.daysFailed || context.completedFailed || !!calendar.failed,
+    contextLoading: context.completedLoading || !!calendar.loading,
+    contextFailed: context.completedFailed || !!calendar.failed,
     preferredDays: attentionDays({
       hasEntries: calendar.hasEntries,
       scheduledToday: calendar.summary.kind === "today",
-      preferredDays: context.preferredDays,
+      preferredDays: [], // days are planned in the Laundry Calendar only
       todayIndex: new Date().getDay(),
     }),
     completedToday: context.completedToday,

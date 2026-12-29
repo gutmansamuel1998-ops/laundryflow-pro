@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { CHECKOUT_AVAILABLE, CHECKOUT_UNAVAILABLE_MESSAGE } from "@/components/premium/checkoutAvailability";
 import {
-  Sparkles, Brain, CalendarClock, BarChart2, Package,
+  Sparkles, Brain, 
   ShieldCheck, Zap, CheckCircle2, ArrowRight, Star, MessageCircle, Loader2
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
@@ -15,27 +15,6 @@ const FEATURES = [
     description: "Get intelligent wash & dry settings tailored to your laundry habits — every single load.",
     color: "from-violet-500/20 to-purple-500/10",
     iconColor: "text-violet-500",
-  },
-  {
-    icon: CalendarClock,
-    title: "Smart Schedule",
-    description: "LaundryFlow Pro analyzes your patterns and recommends the optimal time to do laundry — and reminds you.",
-    color: "from-blue-500/20 to-cyan-500/10",
-    iconColor: "text-blue-500",
-  },
-  {
-    icon: BarChart2,
-    title: "Advanced Supply Analytics",
-    description: "Depletion rate charts, restock calendars, and usage trends so you never run out of detergent again.",
-    color: "from-emerald-500/20 to-green-500/10",
-    iconColor: "text-emerald-500",
-  },
-  {
-    icon: Package,
-    title: "Smart Supply Suggestions",
-    description: "AI-powered restocking recommendations based on your 30-day usage history.",
-    color: "from-amber-500/20 to-yellow-500/10",
-    iconColor: "text-amber-500",
   },
   {
     icon: Zap,

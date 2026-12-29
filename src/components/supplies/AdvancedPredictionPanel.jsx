@@ -42,7 +42,7 @@ export default function AdvancedPredictionPanel({ isPremium }) {
             <p className="font-medium text-sm">Advanced Depletion Prediction</p>
             <p className="text-xs text-muted-foreground">AI-powered insights based on your laundry habits</p>
           </div>
-          <Link to={createPageUrl("Settings")}>
+          <Link to={createPageUrl("Premium")}>
             <Button size="sm" className="rounded-xl text-xs">
               <Sparkles className="w-3 h-3 mr-1" />
               Upgrade
