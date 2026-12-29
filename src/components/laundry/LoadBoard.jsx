@@ -20,6 +20,9 @@ export default function LoadBoard({ loads, selectedId = null, onOpen }) {
         const type = loadName(load, loads);
         // With several loads, the heading is the same "Load A" / "Load B" the reminders use.
         const several = loads.length > 1;
+        // How much of the estimate is left: a full bar at the start, empty when the time is up.
+        const timer = getTimer(load, now); // null unless the load is washing or drying
+        const left = timer ? Math.round(Math.min(1, Math.max(0, 1 - timer.progress)) * 100) : null;
         const name = several ? loadLabel(loads, load) : type;
         return (
           <li key={load.id} className="flex">
@@ -37,6 +40,12 @@ export default function LoadBoard({ loads, selectedId = null, onOpen }) {
               <span className="text-sm text-muted-foreground">{tile.place}</span>
               <span className="text-3xl font-bold tabular-nums">{tile.value}</span>
               <span className="text-sm text-muted-foreground">{tile.note}</span>
+              {/* Hidden from screen readers: the time above already says it in words. */}
+              {left !== null && (
+                <span aria-hidden="true" className="mt-auto block h-3 w-full overflow-hidden rounded-full border-2 border-border bg-muted">
+                  <span className="block h-full bg-primary" style={{ width: `${left}%` }} />
+                </span>
+              )}
             </button>
           </li>
         );
