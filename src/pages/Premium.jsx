@@ -188,12 +188,12 @@ export default function Premium() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 + i * 0.06 }}
-                  className={`bg-gradient-to-br ${f.color} border border-border/50 rounded-2xl p-4 flex items-start gap-3`}
+                  className={`bg-gradient-to-br ${f.color} border border-border/50 rounded-2xl p-4 flex flex-wrap items-start gap-3`}
                 >
                   <div className="w-9 h-9 rounded-xl bg-white/60 flex items-center justify-center shrink-0">
                     <Icon className={`w-4.5 h-4.5 ${f.iconColor}`} />
                   </div>
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="text-sm font-semibold text-foreground">{f.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{f.description}</p>
                   </div>
