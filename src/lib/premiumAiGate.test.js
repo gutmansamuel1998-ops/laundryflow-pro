@@ -24,6 +24,6 @@ test("every server function that uses AI checks Premium", () => {
 test("every task the browser asks for exists on the server", () => {
   const server = read("base44/functions/premiumAi/entry.ts");
   const asked = sources("src").flatMap((p) => [...read(p).matchAll(/runPremiumAi\("(\w+)"/g)].map((m) => m[1]));
-  assert.equal(asked.length, 7);
+  assert.equal(asked.length, 6); // Smart Wash was retired
   for (const task of asked) assert.match(server, new RegExp(`^  ${task}: `, "m"), task);
 });
