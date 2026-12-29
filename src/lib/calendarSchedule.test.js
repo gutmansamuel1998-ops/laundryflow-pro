@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
 import { format, addDays, startOfMonth, endOfMonth } from "date-fns";
-import { expandSchedules, summarizeCalendar } from "./calendarSchedule.js";
+import { expandSchedules, summarizeCalendar, pickupStatus, plannedLoadsOn } from "./calendarSchedule.js";
 
 // Thursday, December 3, 2026, local time. Every case is built from local days, so the tests do not
 // depend on the machine's time zone.
@@ -166,4 +166,113 @@ test("a record with an unreadable date is skipped instead of breaking the card",
   const s = summarizeCalendar([{ id: "bad", date: "not-a-date", completed: false }], THURSDAY);
   assert.equal(s.kind, "empty");
   assert.equal(virtual([{ id: "bad", date: "not-a-date", recurring: "weekly" }], december()).length, 0);
+});
+
+// ─── Pickups: today and tomorrow only, cleared one day at a time ─────────────
+
+const pickup = (extra = {}) => ({ id: "p1", date: "2026-12-03", pickup: true, ...extra });
+
+test("a pickup saved for today is reported with its window", () => {
+  const p = pickupStatus([pickup({ pickup_window: "8–10 AM" })], THURSDAY);
+  assert.equal(p.kind, "today");
+  assert.equal(p.date, "2026-12-03");
+  assert.equal(p.window, "8–10 AM");
+  assert.equal(p.recordId, "p1");
+});
+
+test("a pickup saved for tomorrow is a heads-up, not a reminder", () => {
+  const p = pickupStatus([pickup({ date: "2026-12-04" })], THURSDAY);
+  assert.equal(p.kind, "tomorrow");
+  assert.equal(p.date, "2026-12-04");
+});
+
+test("a pickup already marked collected is not chased again", () => {
+  const p = pickupStatus([pickup({ pickup_collected_on: "2026-12-03" })], THURSDAY);
+  assert.equal(p.kind, "none");
+});
+
+test("a collected week of a recurring pickup is cleared without clearing the rest", () => {
+  const saved = [pickup({ recurring: "weekly", pickup_collected_on: "2026-12-03" })];
+  assert.equal(pickupStatus(saved, THURSDAY).kind, "none");
+  // Next week's occurrence is a different day, so it is reported on its own day.
+  assert.equal(pickupStatus(saved, new Date(2026, 11, 10, 12, 0, 0)).kind, "today");
+});
+
+test("a day with reminders switched off sends no pickup reminder", () => {
+  const p = pickupStatus([pickup({ reminder_enabled: false })], THURSDAY);
+  assert.equal(p.kind, "none");
+});
+
+test("a laundry day that is not a pickup never becomes a pickup reminder", () => {
+  assert.equal(pickupStatus([pickup({ pickup: false })], THURSDAY).kind, "none");
+  assert.equal(pickupStatus([], THURSDAY).kind, "none");
+});
+
+test("a pickup that already passed is not chased", () => {
+  const p = pickupStatus([pickup({ date: "2026-12-02" })], THURSDAY);
+  assert.equal(p.kind, "none");
+});
+
+// ── How many loads a day plans (optional everywhere) ────────────────────────
+
+test("a day with no load count reads exactly as it always did", () => {
+  const saved = [{ id: "a", date: "2026-12-03", completed: false }];
+  assert.equal(summarizeCalendar(saved, THURSDAY).text, "Laundry scheduled for today.");
+  const upcoming = summarizeCalendar([{ id: "b", date: "2026-12-06", label: "Bedding day", completed: false }], THURSDAY);
+  assert.equal(upcoming.text, "Next scheduled laundry: Sunday, December 6 (Bedding day).");
+});
+
+test("a day that plans several loads says how many", () => {
+  const saved = [{ id: "a", date: "2026-12-03", completed: false, load_count: 3 }];
+  assert.equal(summarizeCalendar(saved, THURSDAY).text, "Laundry scheduled for today (3 loads).");
+
+  const upcoming = summarizeCalendar(
+    [{ id: "b", date: "2026-12-06", label: "Bedding day", completed: false, load_count: 2 }],
+    THURSDAY
+  );
+  assert.equal(upcoming.text, "Next scheduled laundry: Sunday, December 6 (Bedding day, 2 loads).");
+});
+
+test("one planned load is written as a single load, not as a plural", () => {
+  const saved = [{ id: "a", date: "2026-12-03", completed: false, load_count: 1 }];
+  assert.equal(summarizeCalendar(saved, THURSDAY).text, "Laundry scheduled for today (1 load).");
+});
+
+test("two sessions on the same day read as one total, not two answers", () => {
+  const saved = [
+    { id: "a", date: "2026-12-03", completed: false, load_count: 2 },
+    { id: "b", date: "2026-12-03", completed: false, load_count: 1 },
+  ];
+  assert.equal(summarizeCalendar(saved, THURSDAY).text, "Laundry scheduled for today (3 loads).");
+});
+
+test("a completed session does not count toward the day's loads", () => {
+  const saved = [
+    { id: "a", date: "2026-12-03", completed: true, load_count: 2 },
+    { id: "b", date: "2026-12-03", completed: false, load_count: 1 },
+  ];
+  assert.equal(summarizeCalendar(saved, THURSDAY).text, "Laundry scheduled for today (1 load).");
+});
+
+test("plannedLoadsOn answers the session's question: how many loads today", () => {
+  assert.equal(plannedLoadsOn([{ id: "a", date: "2026-12-03", completed: false, load_count: 3 }], "2026-12-03"), 3);
+  assert.equal(plannedLoadsOn([], "2026-12-03"), null);
+  assert.equal(plannedLoadsOn([{ id: "a", date: "2026-12-03", completed: false }], "2026-12-03"), null);
+  assert.equal(plannedLoadsOn([{ id: "a", date: "2026-12-04", completed: false, load_count: 2 }], "2026-12-03"), null);
+});
+
+test("plannedLoadsOn adds up two sessions and skips a finished one", () => {
+  const saved = [
+    { id: "a", date: "2026-12-03", completed: false, load_count: 2 },
+    { id: "b", date: "2026-12-03", completed: false, load_count: 2 },
+    { id: "c", date: "2026-12-03", completed: true, load_count: 5 },
+  ];
+  assert.equal(plannedLoadsOn(saved, "2026-12-03"), 4);
+});
+
+test("plannedLoadsOn reads a repeating day on every occurrence", () => {
+  const saved = [{ id: "a", date: "2026-12-03", recurring: "weekly", completed: false, load_count: 2 }];
+  assert.equal(plannedLoadsOn(saved, "2026-12-03"), 2);
+  assert.equal(plannedLoadsOn(saved, "2026-12-10"), 2);
+  assert.equal(plannedLoadsOn(saved, "2026-12-11"), null);
 });

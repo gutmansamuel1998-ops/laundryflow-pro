@@ -80,18 +80,36 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
   // new person's are scheduled, so one person's laundry never alerts on another person's sign-in.
   // `calendar` is the person's Laundry Calendar entries; leave it undefined when it has not been read, and the
   // calendar alerts already on the phone are kept.
-  async function reconcile({ load, loads = [load], calendar, prefs, nowMs, owner }) {
+  //
+  // `settings` (notification types, repeats, quiet hours) and `snoozed` are passed through to the planner.
+  // A snooze cancels what is already scheduled and schedules nothing new; when it ends the next sync
+  // rebuilds the ordinary plan, so nothing is lost. It holds the calendar alerts too, so a snooze is
+  // never half-applied.
+  // `loads` (an array) schedules every running load at once — one in the washer, one in the dryer —
+  // because a second load must never lose its reminders. `load` (a single record, or null) is still
+  // accepted, so every existing caller and test behaves exactly as before.
+  async function reconcile({ load, loads, calendar, prefs, nowMs, owner, settings, snoozed = false }) {
     if (!adapter || !adapter.isNative()) return { skipped: "not_native", scheduled: 0, cancelled: 0 };
 
     const permission = await adapter.getPermission();
-    const wanted = !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
+    const wanted =
+      !snoozed && !!prefs && prefs.notificationsEnabled === true && prefs.reminderLevel !== "off" && permission === "granted";
+    const sessionList = Array.isArray(loads) ? loads.filter(Boolean) : load ? [load] : [];
     const days =
       wanted && calendar
-        ? planCalendarAlerts({ schedules: calendar, now: nowMs, busy: loads.some((each) => each && each.status === "active") })
+        ? planCalendarAlerts({
+            schedules: calendar,
+            now: nowMs,
+            busy: sessionList.some((each) => each && each.status === "active"),
+          })
         : [];
+    // Reminder ids already include the load's own id (see notificationPlan.reminderKey), so two loads
+    // can never overwrite each other's reminders. The map keeps that true even if that ever changes.
     const timers = wanted
-      ? loads
-          .flatMap((each) => planNotifications({ load: each, level: prefs.reminderLevel, now: nowMs }))
+      ? sessionList
+          .flatMap((one) =>
+            planNotifications({ load: one, level: prefs.reminderLevel, now: nowMs, settings, snoozed })
+          )
           .sort((a, b) => a.at - b.at)
           .slice(0, MAX_PENDING - days.length)
       : [];
@@ -123,7 +141,7 @@ export function createNotificationScheduler({ adapter, storage = defaultStorage(
     for (const id of known) {
       if (ownerChanged || (!desired.has(id) && !keep.has(id))) toCancel.add(id);
     }
-    for (const item of plan) {
+    for (const item of desired.values()) {
       const same = tracked[item.id] === signature(item) && (pending === null || pendingSet.has(item.id));
       if (!same) {
         toSchedule.push(item);

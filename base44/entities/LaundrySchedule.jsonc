@@ -34,6 +34,12 @@
       "description": "Date (YYYY-MM-DD) the reminder email was last sent for this entry",
       "type": "string"
     },
+    "load_count": {
+      "description": "How many loads you plan for this day (optional). Empty means you have not decided, which is a complete answer \u2014 nothing else in the app requires it.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
+    },
     "load_types": {
       "description": "Types of loads planned for this day",
       "items": {
@@ -47,6 +53,19 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "pickup": {
+      "default": false,
+      "description": "Whether laundry is collected from this day (a pickup)",
+      "type": "boolean"
+    },
+    "pickup_collected_on": {
+      "description": "Date (YYYY-MM-DD) the pickup was marked collected. A pickup on day D counts as collected when this equals D, so one recurring record can mark each week separately. Empty means not yet collected.",
+      "type": "string"
+    },
+    "pickup_window": {
+      "description": "Optional pickup time window shown in the reminder (e.g. 8\u201310 AM)",
+      "type": "string"
     },
     "recurring": {
       "default": "none",
@@ -63,6 +82,27 @@
       "default": true,
       "description": "Whether to show a reminder for this day",
       "type": "boolean"
+    },
+    "reminder_lead": {
+      "default": "none",
+      "description": "When the lead-time reminder arrives: none, the night before, or an hour before reminder_time",
+      "enum": [
+        "none",
+        "night_before",
+        "hour_before"
+      ],
+      "type": "string"
+    },
+    "reminder_time": {
+      "description": "The time of day this laundry day is planned for (HH:MM). Used by the hour-before reminder and shown on the day.",
+      "type": "string"
+    },
+    "skipped_dates": {
+      "description": "Individual dates (YYYY-MM-DD) skipped for this repeating day. Skipping one week records that date here instead of deleting the record, so every other week still happens.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "required": [

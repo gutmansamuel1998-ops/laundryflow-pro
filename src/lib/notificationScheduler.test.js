@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  IDLE_LADDER,
   MINUTE,
   completeUpdate,
   cancelUpdate,
@@ -167,8 +168,9 @@ test("preferences: Off removes everything, Minimal keeps only the finish, switch
   assert.deepEqual(os.pendingEvents(), ["done"]);
   await scheduler.sync({ load, prefs: { ...PREFS, reminderLevel: "off" }, nowMs: T0 });
   assert.equal(os.pending.size, 0);
+  // 5 min + 1 min + finished, then the eight-step persistent ladder.
   await scheduler.sync({ load, prefs: { ...PREFS, reminderLevel: "persistent" }, nowMs: T0 });
-  assert.equal(os.pending.size, 15);
+  assert.equal(os.pending.size, 2 + 1 + IDLE_LADDER.persistent.length);
   await scheduler.sync({ load, prefs: { ...PREFS, notificationsEnabled: false }, nowMs: T0 });
   assert.equal(os.pending.size, 0);
   assert.equal(os.duplicateSchedules, 0);

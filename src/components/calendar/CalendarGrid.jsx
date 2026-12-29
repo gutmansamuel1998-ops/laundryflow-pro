@@ -40,6 +40,7 @@ export default function CalendarGrid({ month, schedules, onDayClick }) {
           const daySched = getSchedulesForDay(day);
           const hasCompleted = daySched.some((s) => s.completed);
           const hasPending = daySched.some((s) => !s.completed);
+          const hasPickup = daySched.some((s) => s.pickup === true);
           const isPast = isBefore(day, today);
           const isT = isToday(day);
 
@@ -47,13 +48,14 @@ export default function CalendarGrid({ month, schedules, onDayClick }) {
             <button
               key={day.toISOString()}
               onClick={() => onDayClick(day)}
+              aria-label={`${format(day, "EEEE, MMMM d")}${hasPickup ? ", laundry pickup" : ""}`}
               className={`relative flex flex-col items-center rounded-xl py-2 px-1 transition-all min-h-[44px] min-w-[44px] ${
                 isT
                   ? "bg-primary text-primary-foreground font-bold"
                   : daySched.length > 0
                   ? "bg-primary/10 hover:bg-primary/15"
                   : "hover:bg-secondary"
-              } ${isPast && !isT ? "opacity-60" : ""}`}
+              } ${hasPickup ? "ring-2 ring-amber-500" : ""} ${isPast && !isT ? "opacity-60" : ""}`}
             >
               <span className="text-sm leading-none mb-1">{format(day, "d")}</span>
 

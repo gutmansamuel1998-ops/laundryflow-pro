@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MINUTE, extendUpdate } from "./laundrySession.js";
+import { AIR_DRY_LADDER, IDLE_LADDER, MINUTE, extendUpdate } from "./laundrySession.js";
 import { T0, washing, drying } from "./notificationTestKit.js";
 import {
   MIN_LEAD_MS,
@@ -26,8 +26,10 @@ test("standard washer plan: 5 min, 1 min, finished, then three gentle follow-ups
   assert.equal(e.five_min.at, end - 5 * MINUTE);
   assert.equal(e.one_min.at, end - MINUTE);
   assert.equal(e.done.at, end);
+  // The follow-ups escalate rather than arrive evenly: 10, 30 and 60 minutes after the timer ends.
   assert.equal(e.nudge_1.at, end + 10 * MINUTE);
-  assert.equal(e.nudge_3.at, end + 30 * MINUTE);
+  assert.equal(e.nudge_2.at, end + 30 * MINUTE);
+  assert.equal(e.nudge_3.at, end + 60 * MINUTE);
 });
 
 test("required washer copy", () => {
@@ -50,8 +52,9 @@ test("reminder levels: off, minimal, standard, persistent", () => {
   assert.deepEqual(ev("off"), []);
   assert.deepEqual(ev("minimal"), ["done"]);
   assert.equal(ev("standard").length, 6);
+  // 5 min + 1 min + finished, then the eight-step persistent ladder.
   const persistent = planNotifications({ load: washing(), level: "persistent", now: T0 });
-  assert.equal(persistent.length, 2 + 1 + 12);
+  assert.equal(persistent.length, 2 + 1 + IDLE_LADDER.persistent.length);
   const nudges = persistent.filter((p) => p.event.startsWith("nudge_"));
   assert.equal(nudges[1].at - nudges[0].at, 3 * MINUTE);
   assert.deepEqual(planNotifications({ load: washing(), level: undefined, now: T0 }), []);
@@ -61,9 +64,11 @@ test("air-dry check-in: no countdown warnings, a calm check-in message", () => {
   const load = drying({ dry_guidance: "hang_dry", dry_timer_minutes: 120 });
   assert.equal(isAirDry(load), true);
   const plan = planNotifications({ load, level: "standard", now: T0 });
+  // Air-dry check-ins keep coming until the clothes are marked done, so the ladder is longer than a
+  // machine timer's and every step is a check-in rather than a countdown warning.
   assert.deepEqual(
     plan.map((p) => p.event),
-    ["done", "nudge_1", "nudge_2", "nudge_3"]
+    ["done", ...AIR_DRY_LADDER.standard.map((_, i) => `nudge_${i + 1}`)]
   );
   assert.match(plan[0].title, /air-dry check-in/i);
   assert.match(plan[0].body, /add more time/i);
@@ -83,7 +88,9 @@ test("past reminders are never scheduled (no outdated notifications)", () => {
   assert.deepEqual(ev(end - 3 * MINUTE), ["one_min", "done", "nudge_1", "nudge_2", "nudge_3"]);
   assert.deepEqual(ev(end + 5 * MINUTE), ["nudge_1", "nudge_2", "nudge_3"]);
   assert.deepEqual(ev(end + 11 * MINUTE), ["nudge_2", "nudge_3"]);
-  assert.deepEqual(ev(end + 31 * MINUTE), []);
+  // The last follow-up is at 60 minutes, so 31 minutes still has one to come and 61 has none.
+  assert.deepEqual(ev(end + 31 * MINUTE), ["nudge_3"]);
+  assert.deepEqual(ev(end + 61 * MINUTE), []);
   // too close to now counts as past
   assert.deepEqual(ev(end - MIN_LEAD_MS).includes("done"), false);
 });

@@ -8,9 +8,15 @@
 //   4. session retrieval failure      -> unavailable (never a false all-clear)
 //   5. context still loading          -> neutral loading state
 //   6. context failed                 -> unavailable (never a false all-clear)
-//   7. laundry already completed today -> no start prompt, even on a scheduled day
-//   8. scheduled laundry day today     -> Start Laundry
-//   9. nothing needs attention
+//   7. laundry pickup today            -> Mark picked up, and it stays until it is marked
+//   8. laundry already completed today -> no start prompt, even on a scheduled day
+//   9. scheduled laundry day today     -> Start Laundry
+//  10. laundry pickup tomorrow         -> gentle heads-up the day before
+//  11. nothing needs attention
+//
+// A pickup today outranks a finished-laundry message because it is the one thing still left to do.
+// The heads-up for tomorrow sits below today's information: it is not urgent, and it is never lost,
+// because tomorrow it becomes the reminder itself.
 //
 // A saved session shown offline is still this person's own data, so it is shown rather than
 // replaced by the unavailable state.
@@ -18,6 +24,23 @@
 import { formatSpokenDuration, isAirDry, wasAirDried } from "./laundrySession.js";
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// The pickup's own date and time, written out so the card answers "when is it?" without the person
+// having to open the calendar. Example: "Thursday, December 24 · 8–10 AM". A day with no window
+// saved says "Time not set" instead of leaving a blank that looks like a missing answer.
+export function formatPickupWhen(date, window) {
+  const day = new Date(`${date}T00:00:00`);
+  let dateLabel = "";
+  if (date && !Number.isNaN(day.getTime())) {
+    dateLabel = new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }).format(day);
+  }
+  const timeLabel = window && String(window).trim() ? String(window).trim() : "Time not set";
+  return dateLabel ? `${dateLabel} · ${timeLabel}` : timeLabel;
+}
 
 const UNAVAILABLE = {
   title: "We can't check your laundry right now.",
@@ -76,6 +99,7 @@ export function getAttention({
   contextLoading = false,
   contextFailed = false,
   preferredDays = [],
+  pickup = null,
   completedToday = false,
   todayIndex = new Date().getDay(),
 } = {}) {
@@ -112,6 +136,19 @@ export function getAttention({
   if (contextLoading) return { kind: "loading", title: "Checking your laundry days…" };
   if (contextFailed) return { kind: "unavailable", ...UNAVAILABLE };
 
+  // A pickup happening today stays on the card until it is marked, so nothing can quietly drop it.
+  if (pickup && pickup.kind === "today") {
+    return {
+      kind: "pickup_today",
+      title: "Laundry pickup today.",
+      detail: "Have your laundry ready where it can be seen.",
+      pickupWhen: formatPickupWhen(pickup.date, pickup.window),
+      action: "Mark picked up",
+      pickupId: pickup.recordId,
+      pickupDate: pickup.date,
+    };
+  }
+
   // Finishing laundry today wins over the scheduled-day reminder, so the app never keeps
   // prompting someone to start laundry they already did.
   if (completedToday) {
@@ -129,6 +166,18 @@ export function getAttention({
       title: "It's laundry day!",
       detail: `You scheduled ${DAY_NAMES[todayIndex] || "today"} for laundry.`,
       action: "Start Laundry",
+    };
+  }
+
+  // The heads-up for tomorrow comes last among the reminders: today's information matters more,
+  // and tomorrow this same pickup becomes the reminder itself.
+  if (pickup && pickup.kind === "tomorrow") {
+    return {
+      kind: "pickup_tomorrow",
+      title: "Laundry pickup tomorrow.",
+      detail: "A heads-up so you can have it ready.",
+      pickupWhen: formatPickupWhen(pickup.date, pickup.window),
+      action: "View calendar",
     };
   }
 

@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/homeAttention.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAttention, DAY_NAMES } from "./homeAttention.js";
+import { getAttention, formatPickupWhen, DAY_NAMES } from "./homeAttention.js";
 import { newLoadPayload, getPhase, getTimer, MINUTE, startDryUpdate, confirmDryDoneUpdate } from "./laundrySession.js";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z"); // a Sunday
@@ -128,4 +128,58 @@ test("air-drying keeps the existing attention priorities", () => {
   assert.equal(scheduled.kind, "action");
   // A failed session read is still never an all-clear.
   assert.equal(getAttention({ sessionFailed: true }).kind, "unavailable");
+});
+
+// ─── Pickups: the card says when, not just that it is today ───────────────────
+
+const pickupToday = { kind: "today", recordId: "r1", date: "2026-12-24", window: "8–10 AM", label: "" };
+
+test("a pickup today carries its date and time on the card", () => {
+  const a = getAttention({ pickup: pickupToday, todayIndex: 3 });
+  assert.equal(a.kind, "pickup_today");
+  assert.match(a.pickupWhen, /8–10 AM/);
+  assert.equal(a.pickupDate, "2026-12-24");
+  assert.equal(a.pickupId, "r1");
+  // The window is no longer repeated inside the sentence as well.
+  assert.doesNotMatch(a.detail, /8–10 AM/);
+});
+
+test("a pickup tomorrow carries its date and time too", () => {
+  const a = getAttention({
+    pickup: { kind: "tomorrow", recordId: "r2", date: "2026-12-25", window: "7–9 AM" },
+    preferredDays: [],
+    todayIndex: 3,
+  });
+  assert.equal(a.kind, "pickup_tomorrow");
+  assert.match(a.pickupWhen, /7–9 AM/);
+});
+
+test("a pickup with no saved window says so instead of leaving it blank", () => {
+  const a = getAttention({ pickup: { ...pickupToday, window: "" } });
+  assert.match(a.pickupWhen, /Time not set/);
+});
+
+test("a pickup today still outranks finished laundry and a scheduled day", () => {
+  const a = getAttention({ pickup: pickupToday, preferredDays: [3], todayIndex: 3, completedToday: true });
+  assert.equal(a.kind, "pickup_today");
+  assert.equal(a.action, "Mark picked up");
+});
+
+test("non-pickup states have no date line", () => {
+  assert.equal(getAttention({ preferredDays: [0], todayIndex: 0 }).pickupWhen, undefined);
+  assert.equal(getAttention({}).pickupWhen, undefined);
+});
+
+test("formatPickupWhen writes the weekday, the date and the time", () => {
+  const day = new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date("2026-12-24T00:00:00"));
+  assert.equal(formatPickupWhen("2026-12-24", "8–10 AM"), `${day} · 8–10 AM`);
+});
+
+test("formatPickupWhen keeps working when the date is unreadable", () => {
+  assert.equal(formatPickupWhen("", "8–10 AM"), "8–10 AM");
+  assert.equal(formatPickupWhen("not-a-date", "8–10 AM"), "8–10 AM");
 });

@@ -25,6 +25,20 @@
       "description": "Whether dry complete email has been sent",
       "type": "boolean"
     },
+    "dry_fabric": {
+      "description": "Fabric chosen for an air-drying check-in, which decides how long the check-in timer is (see src/lib/airDryTimes.js)",
+      "enum": [
+        "cotton",
+        "synthetics",
+        "delicates",
+        "denim",
+        "towels",
+        "bedding",
+        "wool",
+        "mixed"
+      ],
+      "type": "string"
+    },
     "dry_guidance": {
       "description": "Recommended drying method",
       "enum": [
@@ -66,6 +80,17 @@
       "description": "Whether idle alert email has been sent",
       "type": "boolean"
     },
+    "load_index": {
+      "default": 1,
+      "description": "Which load of the plan this is (1 for the first). Only meaningful when planned_loads is set; a session with no plan is the first load.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
+    },
+    "load_label": {
+      "description": "Short name for this load while more than one is running at once (A, B, C\u2026). Assigned once when the load is created and never renumbered, so 'Load A' keeps meaning the same laundry even after another load finishes.",
+      "type": "string"
+    },
     "load_type": {
       "description": "Type of laundry load",
       "enum": [
@@ -80,6 +105,17 @@
     "notes": {
       "description": "Optional notes about this load",
       "type": "string"
+    },
+    "planned_loads": {
+      "description": "How many loads the person plans to do (optional). Empty means they did not say, which is a complete answer \u2014 nothing in the app requires it.",
+      "maximum": 20,
+      "minimum": 1,
+      "type": "number"
+    },
+    "rerinse_count": {
+      "default": 0,
+      "description": "How many times the person asked for a re-rinse because the clothes came out of the washer still soaking",
+      "type": "number"
     },
     "stage_start_time": {
       "description": "When the current stage started",
@@ -110,6 +146,11 @@
         "abandoned"
       ],
       "type": "string"
+    },
+    "still_wet": {
+      "default": false,
+      "description": "The person reported the clothes came out of the washer still soaking, and a re-rinse is running",
+      "type": "boolean"
     },
     "wash_complete_notified": {
       "default": false,

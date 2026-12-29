@@ -17,6 +17,7 @@ import LaundryProfile from "@/components/settings/LaundryProfile";
 import CalendarEmailToggle from "@/components/settings/CalendarEmailToggle";
 import CarePanel from "@/components/session/CarePanel";
 import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
+import NotificationSettingsPanel from "@/components/settings/NotificationSettingsPanel";
 import { gameAudio, TIMER_VOLUME } from "@/lib/gameAudio";
 import { sensoryProfile, soundForEvent } from "@/lib/gameRewards";
 
@@ -206,6 +207,9 @@ export default function SettingsCare() {
       </Panel>
 
       <LaundryProfile />
+
+      {/* Quiet hours, which reminder types arrive, how often they repeat, and snooze. */}
+      <NotificationSettingsPanel />
 
       {/* Timers */}
       <Panel aria-labelledby="timers-heading" className="space-y-5">

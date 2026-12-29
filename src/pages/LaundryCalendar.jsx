@@ -61,9 +61,16 @@ export default function LaundryCalendar() {
     });
   }, [schedules, month]);
 
+  // Home reads the same days through its own summary query, so any change here also refreshes the
+  // attention card. Without this, a pickup time set here could stay invisible on Home for a minute.
+  const refreshHome = () => queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] });
+
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LaundrySchedule.create(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   // The calendar redraws the moment a day is saved or removed; a failed save restores the old list.
@@ -76,7 +83,10 @@ export default function LaundryCalendar() {
       return { previous };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   const deleteMutation = useMutation({
@@ -88,7 +98,10 @@ export default function LaundryCalendar() {
       return { previous };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(["laundry-schedules"], context?.previous ?? []),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] });
+      refreshHome();
+    },
   });
 
   const handleDayClick = (day) => {
@@ -117,6 +130,7 @@ export default function LaundryCalendar() {
         onRefresh={() =>
           Promise.all([
             queryClient.invalidateQueries({ queryKey: ["laundry-schedules"] }),
+            queryClient.invalidateQueries({ queryKey: ["v1-calendar-summary"] }),
             queryClient.invalidateQueries({ queryKey: ["household-members"] }),
             queryClient.invalidateQueries({ queryKey: ["household-categories"] }),
           ])
@@ -144,9 +158,16 @@ export default function LaundryCalendar() {
             </div>
             <div className="space-y-1.5">
               {upcoming.map((s) => (
-                <div key={s.id} className="flex items-center justify-between">
-                  <span className="text-sm">{s.label || "Laundry Day"}</span>
-                  <Badge variant="outline" className="text-xs">
+                <div key={s.id} className="flex items-center justify-between gap-2">
+                  <span className="text-sm truncate">
+                    {s.label || "Laundry Day"}
+                    {s.pickup && (
+                      <span className="ml-1.5 text-xs font-medium text-amber-800">
+                        Pickup{s.pickup_window ? ` · ${s.pickup_window}` : ""}
+                      </span>
+                    )}
+                  </span>
+                  <Badge variant="outline" className="text-xs shrink-0">
                     {format(new Date(s.date + "T00:00:00"), "EEE, MMM d")}
                   </Badge>
                 </div>
@@ -192,6 +213,12 @@ export default function LaundryCalendar() {
                 <span className="text-xs text-muted-foreground">{label}</span>
               </div>
             ))}
+          </div>
+          {/* A pickup day is outlined rather than dotted, so it is a different shape, not just a
+              different color. */}
+          <div className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-3">
+            <span className="w-3.5 h-3.5 rounded-md ring-2 ring-amber-500" />
+            <span className="text-xs text-muted-foreground">Laundry pickup day</span>
           </div>
         </Card>
       </div>

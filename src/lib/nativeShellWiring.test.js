@@ -66,7 +66,10 @@ test("native sign-out cancels reminders before forgetting the token; native neve
 });
 
 test("reminders are filed under the signed-in person", () => {
-  assert.match(read("../components/notifications/NativeNotificationSync.jsx"), /owner,\n\s*\}\);/);
+  // `owner` must be passed to the sync itself. Asserting only that the word appears would still pass
+  // if it stopped being handed to the scheduler, so the property is matched inside the call.
+  const sync = read("../components/notifications/NativeNotificationSync.jsx");
+  assert.match(sync, /nativeScheduler\.sync\(\{[\s\S]*?\n\s*owner,\n/);
 });
 
 test("bundled web assets are used: no hosted site address in the shell config", () => {

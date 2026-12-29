@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Shirt, ChevronRight } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import { useIroningQueue } from "@/hooks/useIroningQueue";
-import { ironingQueueStatus } from "@/lib/ironingQueue";
+import { ironingDigest } from "@/lib/ironingReminders";
 
 // One card, one target: the whole card opens the existing Ironing Queue. There is no timer and no
 // per-item control here, so Home can only report the queue, never change it. Loading, empty and
@@ -43,7 +43,11 @@ export default function IroningQueueCard() {
     );
   }
 
-  const text = isLoading ? "Checking your ironing queue…" : ironingQueueStatus(queue.length);
+  // The digest says which garments are waiting, not only how many, so the card is actionable
+  // without opening the queue. It uses the same rule and the same cache entry as the queue page.
+  const digest = ironingDigest(queue);
+  const text = isLoading ? "Checking your ironing queue…" : digest.text;
+  const detail = isLoading ? "" : digest.detail;
 
   return (
     <section aria-labelledby="ironing-card-heading">
@@ -57,6 +61,8 @@ export default function IroningQueueCard() {
           <p role="status" aria-live="polite" className="mt-1 text-base text-muted-foreground">
             {text}
           </p>
+          {/* Ordinary text, not a live region: the item names are context, not an announcement. */}
+          {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
         </div>
         <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
       </Link>

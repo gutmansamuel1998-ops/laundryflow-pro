@@ -7,8 +7,25 @@
 //
 // This module never changes laundry state. A notification only ever points the user back to the
 // session; advancing a stage always needs the user's own explicit tap in the app.
+//
+// Notification settings reach this module as plain data (`settings`), never as a store, so the
+// planner stays a pure function of its arguments:
+//   - a switch per reminder type decides which events exist at all,
+//   - `repeat` decides how long the follow-ups keep coming,
+//   - quiet hours move an event out of the window instead of dropping it,
+//   - `snoozed` (already resolved by the caller) removes everything until the snooze ends.
+// Omitting `settings` gives exactly the behaviour of an app that has never opened the settings
+// screen: every type on, a few repeats, no quiet hours.
 
-import { MINUTE, NUDGE_INTERVAL_MINUTES, NUDGE_MAX, getTimer, isAirDry, nudgeLine } from "./laundrySession.js";
+import {
+  MINUTE,
+  airDryLadder,
+  getTimer,
+  idleLadder,
+  isAirDry,
+  nudgeLine,
+} from "./laundrySession.js";
+import { deferPastQuietHours, isTypeOn, repeatMode } from "./notificationSettings.js";
 
 // One definition of "air-drying" lives in laundrySession.js so the in-app reminders, Home and the
 // native planner can never disagree. Re-exported here for existing callers.
@@ -68,29 +85,45 @@ export function reminderCopy(stage, event, { airDry = false } = {}) {
 
 // level: "off" | "minimal" | "standard" | "persistent" (same meaning as the in-app reminders)
 //   minimal    -> timer finished only
-//   standard   -> 5 min, 1 min, finished, then a few gentle follow-ups
-//   persistent -> the same, with more frequent follow-ups
+//   standard   -> 5 min, 1 min, finished, then follow-ups at 10, 30 and 60 minutes
+//   persistent -> the same, with a denser follow-up ladder
 // Air-dry check-ins are long, so they get no countdown warnings: only the check-in and follow-ups.
-export function planNotifications({ load, level, now }) {
+export function planNotifications({ load, level, now, settings, snoozed = false }) {
+  if (snoozed) return [];
   if (!load || load.status !== "active" || !level || level === "off") return [];
   const timer = getTimer(load, now);
   if (!timer) return [];
 
   const stage = load.current_state === "drying" ? "dry" : "wash";
   const airDry = isAirDry(load);
-  const warnings = (level === "standard" || level === "persistent") && !airDry;
+  const repeat = repeatMode(settings);
+
+  // Which switch governs this stage. An air-dry check-in is its own kind of reminder, so it answers
+  // to the air-dry switch; a machine timer answers to the timer and follow-up switches.
+  const typeFor = airDry ? "airDry" : "timer";
+  const warnings = (level === "standard" || level === "persistent") && !airDry && isTypeOn(settings, "timer");
 
   const events = [];
   if (warnings && timer.durationMs > 5 * MINUTE) events.push({ event: "five_min", at: timer.endMs - 5 * MINUTE });
   if (warnings && timer.durationMs > MINUTE) events.push({ event: "one_min", at: timer.endMs - MINUTE });
-  events.push({ event: "done", at: timer.endMs });
+  if (isTypeOn(settings, typeFor)) events.push({ event: "done", at: timer.endMs });
 
-  const every = NUDGE_INTERVAL_MINUTES[level];
-  if (every) {
-    for (let k = 1; k <= NUDGE_MAX[level]; k += 1) events.push({ event: `nudge_${k}`, at: timer.endMs + k * every * MINUTE });
+  if (isTypeOn(settings, airDry ? "airDry" : "idle")) {
+    const ladder = airDry ? airDryLadder(level, repeat) : idleLadder(level, repeat);
+    ladder.forEach((minutes, i) => events.push({ event: `nudge_${i + 1}`, at: timer.endMs + minutes * MINUTE }));
   }
 
-  return events
+  // Quiet hours move a reminder to the moment the window closes. Several reminders that would all
+  // land on that same moment are collapsed to the one that was due first: it is the one carrying the
+  // instruction ("move your clothes"), and arriving once is kinder than arriving five times.
+  const byTime = new Map();
+  events.forEach((e) => {
+    const at = deferPastQuietHours(settings, e.at);
+    const seen = byTime.get(at);
+    if (!seen || e.at < seen.scheduled) byTime.set(at, { ...e, at, scheduled: e.at });
+  });
+
+  return [...byTime.values()]
     .filter((e) => e.at > now + MIN_LEAD_MS)
     .map((e) => {
       const key = reminderKey(load, e.event);
