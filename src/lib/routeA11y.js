@@ -1,9 +1,9 @@
 // P8.11: what a person gets after moving to another screen inside the app.
-//   1. A page title that says where they are (every screen used to be just "LaundryFun Pro").
+//   1. A page title that says where they are (every screen used to be just "LaundryFlow Pro").
 //   2. Keyboard / screen-reader focus on the new page's main heading, instead of being dropped on <body>.
 // Pure functions and plain DOM calls only, so they can be tested without a framework.
 
-export const APP_NAME = "LaundryFun Pro";
+export const APP_NAME = "LaundryFlow Pro";
 
 // The three V1 destinations use the same words as the bottom navigation.
 const KNOWN = {
@@ -11,7 +11,6 @@ const KNOWN = {
   Home: "Home",
   Session: "Laundry Session",
   SettingsCare: "Settings & Care",
-  LegacyHome: "Earlier home screen",
 };
 
 // "/LaundryBasket" -> "Laundry Basket". Used for the older pages, which keep working at their own addresses.

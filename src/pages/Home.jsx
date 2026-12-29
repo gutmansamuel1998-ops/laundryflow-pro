@@ -83,7 +83,7 @@ export default function Home() {
 
         <CalendarCard summary={calendar.summary} />
 
-        <CarePanel view="all" label="Laundry Care Guide" />
+        <CarePanel view="all" label="Laundry Care Guide" headingLevel={2} />
       </div>
     </>
   );
