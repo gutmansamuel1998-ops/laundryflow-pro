@@ -407,7 +407,7 @@ export default function Supplies() {
           <Card className="p-12 text-center border-0 shadow-sm">
             <Package className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" aria-hidden="true" />
             <p className="text-muted-foreground mb-4">No supplies tracked yet</p>
-            <Button onClick={() => setShowAddForm(true)} variant="outline" className="rounded-xl">
+            <Button onClick={() => setShowAddForm(true)} variant="outline" className="h-auto min-h-10 max-w-full whitespace-normal rounded-xl">
               <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
               Add Your First Supply
             </Button>

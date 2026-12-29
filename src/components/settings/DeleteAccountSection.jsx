@@ -85,7 +85,7 @@ export default function DeleteAccountSection() {
           setError("");
           setOpen(true);
         }}
-        className="border-destructive text-destructive"
+        className="border-destructive text-red-700 dark:text-red-300"
       >
         Delete my account
       </BigButton>
